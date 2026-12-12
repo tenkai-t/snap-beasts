@@ -1,0 +1,161 @@
+.chronicle {
+  margin: 24px 0;
+  background: linear-gradient(145deg, #292247, #15172e);
+  border: 1px solid #6e604c;
+  border-radius: 18px;
+  padding: 16px;
+}
+.chronicle h2 {
+  text-align: center;
+  font-family: serif;
+  font-size: 20px;
+  color: #ffdea3;
+}
+.chronicle .eyebrow {
+  font-size: 11px;
+  margin-bottom: 6px;
+}
+.pages {
+  display: grid;
+  gap: 10px;
+  margin: 15px 0;
+}
+.pages button {
+  display: grid;
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  text-align: left;
+  border: 1px solid #92806b;
+  padding: 0;
+  isolation: isolate;
+  min-height: 76px;
+  align-items: center;
+  color: #fff;
+}
+.pages button span,
+.pages button small {
+  position: absolute;
+  bottom: 0;
+  padding: 12px;
+  z-index: 1;
+  font-weight: 700;
+  font-size: 14px;
+  text-shadow: 0 1px 3px #000;
+}
+.pages button small {
+  right: 0;
+  font-size: 11px;
+  color: var(--gold);
+}
+.pages button:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent, #101024e8);
+}
+.pages button:disabled {
+  opacity: 0.52;
+}
+.pages button .view {
+  height: 90px;
+  object-fit: cover;
+}
+.view {
+  width: 100%;
+  border-radius: 12px;
+  display: block;
+}
+.view.mono {
+  filter: grayscale(0.94);
+}
+.episode {
+  font: 700 24px serif;
+  margin: 22px 0;
+}
+.epilogue {
+  color: var(--gold);
+  padding: 9px 4px;
+  font-size: 13px;
+}
+.mission {
+  display: grid;
+  grid-template-columns: 30% auto;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #574f72;
+  border-radius: 16px;
+  padding: 12px;
+  margin-top: 18px;
+  background: #1e2042;
+}
+.mission img {
+  width: 100%;
+}
+.mission b {
+  color: var(--gold);
+}
+.mission p {
+  font-size: 13px;
+  margin: 5px 0;
+  color: #dadafa;
+}
+#beginTale {
+  margin-top: 12px;
+}
+.view.bloom {
+  animation: colorBack 2s ease-out both;
+}
+@keyframes colorBack {
+  0%,
+  15% {
+    filter: grayscale(1);
+  }
+  66% {
+    filter: grayscale(0) saturate(1.5);
+  }
+}
+#omen {
+  border-radius: 10px;
+  border: 1px solid #bd9064;
+  background: #382336;
+  text-align: center;
+  padding: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffdfab;
+}
+#bt .mid:has(#omen:not([hidden])) {
+  min-height: 125px;
+}
+.card.prism[data-r] {
+  background: linear-gradient(
+    125deg,
+    #fffac3 3%,
+    #ffbc74 18%,
+    #fff6cf 30%,
+    #85f4ff 42%,
+    #ad7fff 62%,
+    #fff7ac 77%,
+    #f6c686 91%,
+    #ffd4b4
+  );
+  border: 1px solid #fff1ac;
+}
+.card.prism .in::after {
+  position: absolute;
+  content: "";
+  inset: 1px;
+  border: 1px solid #ffedaf9c;
+  border-radius: inherit;
+  pointer-events: none;
+}
+@media (max-height: 650px) {
+  #bt .mid:has(#omen:not([hidden])) {
+    min-height: 100px;
+  }
+  #omen {
+    padding: 2px 0;
+    font-size: 11px;
+  }
+}

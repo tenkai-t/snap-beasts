@@ -139,6 +139,12 @@ function renderHome(top) {
   const h = $("#hero");
   h.innerHTML = `<div class="starwell"></div><span class="badge">${empty ? "おためし" : b.id === meta.buddy ? "★ 相棒" : "最高レア"}</span>
  <div class="stage">${cardHTML(b, urlOf(b))}</div><div class="homeCaption">${empty ? sampleLabels[sampleIndex] + "から誕生" : forms[b.els[0]]}</div>`;
+  h.onkeydown = (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      h.click();
+    }
+  };
   h.onclick = () => (empty ? $("#demo").click() : openDetail(b.id));
   if (empty)
     $("#samples").innerHTML = sampleLabels
@@ -233,7 +239,7 @@ async function registerFile(file, bulk) {
     dupe = beasts.find((x) => x.id === r.id);
   if (dupe) return { b: dupe, duplicate: true };
   if (beasts.length >= MAXB) throw Error("limit");
-  const th = await mkTh(file),
+  const th = bulk ? await mkTh(file) : $("#apv").src || (await mkTh(file)),
     blob = await mkStore(file).catch(() => file),
     b = { ...r, th, blob, at: Date.now(), nick: "" };
   const sim = !bulk && beasts.find((x) => x.ph && ham(x.ph, r.ph) <= 10);

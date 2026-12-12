@@ -9,14 +9,15 @@
     <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png" />
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="theme-color" content="#0c0a18" />
-    <link rel="stylesheet" href="./style.css?v=1.4.0" />
-    <link rel="stylesheet" href="./album.css?v=1.4.0" />
-    <link rel="stylesheet" href="./art.css?v=1.4.0" />
-    <link rel="stylesheet" href="./ui.css?v=1.4.0" />
-    <link rel="stylesheet" href="./war.css?v=1.4.0" />
+    <link rel="stylesheet" href="./style.css?v=1.5.0" />
+    <link rel="stylesheet" href="./album.css?v=1.5.0" />
+    <link rel="stylesheet" href="./art.css?v=1.5.0" />
+    <link rel="stylesheet" href="./story.css?v=1.5.0" />
+    <link rel="stylesheet" href="./ui.css?v=1.5.0" />
+    <link rel="stylesheet" href="./war.css?v=1.5.0" />
   </head>
-  <body data-release="1.4.0">
-    <div id="app">
+  <body data-release="1.5.0">
+    <div id="app" inert>
       <main>
         <section class="scr on" id="s-home">
           <header class="mast">
@@ -28,7 +29,7 @@
           </header>
           <p id="tagline">いつもの景色に、幻獣がひそむ。</p>
           <div class="showcase">
-            <div id="hero"></div>
+            <div id="hero" role="button" tabindex="0"></div>
             <div id="samples"></div>
           </div>
           <div class="row snapActions">
@@ -47,11 +48,11 @@
           <div id="ttl"></div>
           <button class="btn g" id="achb" style="margin-top: 10px">実績・称号</button>
           <details id="prefs">
-            <summary>設定とデータ管理　<span>v1.4.0</span></summary>
+            <summary>設定とデータ管理　<span>v1.5.0</span></summary>
             <label class="switch"><input id="reduceFx" type="checkbox" /> 光や動きをひかえめにする</label>
             <div id="artPrefs"></div>
             <p class="note">
-              登録した画像と育成状況はこの端末のブラウザに保存されます。写真ごと保存しておくと安心です。
+              登録した画像と育成状況はこの端末のブラウザに保存されます。個人用バックアップには写真が入ります。友だちとの対戦には「編成」から写真を含まないファイルを作成してください。
             </p>
             <div class="row">
               <button class="btn g" id="exp">個人用バックアップ</button
@@ -168,14 +169,15 @@
     </div>
     <div id="rv"><div class="w" id="rvw"></div></div>
 
-    <script src="./game.js?v=1.4.0"></script>
-    <script src="./battle.js?v=1.4.0"></script>
-    <script src="./vault.js?v=1.4.0"></script>
-    <script src="./album.js?v=1.4.0"></script>
-    <script src="./backup.js?v=1.4.0"></script>
-    <script src="./home.js?v=1.4.0"></script>
-    <script src="./portraits.js?v=1.4.0"></script>
-    <script src="./roster.js?v=1.4.0"></script>
-    <script src="./tactics.js?v=1.4.0"></script>
+    <script src="./game.js?v=1.5.0"></script>
+    <script src="./battle.js?v=1.5.0"></script>
+    <script src="./vault.js?v=1.5.0"></script>
+    <script src="./album.js?v=1.5.0"></script>
+    <script src="./backup.js?v=1.5.0"></script>
+    <script src="./home.js?v=1.5.0"></script>
+    <script src="./portraits.js?v=1.5.0"></script>
+    <script src="./roster.js?v=1.5.0"></script>
+    <script src="./story.js?v=1.5.0"></script>
+    <script src="./tactics.js?v=1.5.0"></script>
   </body>
 </html>

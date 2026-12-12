@@ -114,7 +114,7 @@ const lg = (t) => {
   $("#blog").textContent = t;
 };
 const mini = (u, i, s) =>
-  `<div class="bu" role="button" tabindex="0" id="${s}${i}" data-i="${i}"><div class="card" data-r="${u.b.rarity}" style="--el:${EC[u.b.els[0]]}"><span class="rb">${u.b.rarity}</span><span class="combatEl">${u.b.els.join("·")}</span><div class="in"><div class="art"><img class="${u.url.startsWith("data:image/svg") ? "spirit" : ""}" src="${u.url}" alt=""></div><div class="info"><div class="nm">${nm(u)}</div><div class="numHP"></div><div class="hp"><b></b></div></div></div></div><span class="stt"></span><span class="targetTag"></span></div>`;
+  `<div class="bu" role="button" tabindex="0" id="${s}${i}" data-i="${i}"><div class="card${meta.frame && s === "p" ? " prism" : ""}" data-r="${u.b.rarity}" style="--el:${EC[u.b.els[0]]}"><span class="rb">${u.b.rarity}</span><span class="combatEl">${u.b.els.join("·")}</span><div class="in"><div class="art"><img class="${u.url.startsWith("data:image/svg") ? "spirit" : ""}" src="${u.url}" alt=""></div><div class="info"><div class="nm">${nm(u)}</div><div class="numHP"></div><div class="hp"><b></b></div></div></div></div><span class="stt"></span><span class="targetTag"></span></div>`;
 
 async function hit(t, dmg, m, crit, col) {
   const e = elOf(t);
@@ -124,6 +124,7 @@ async function hit(t, dmg, m, crit, col) {
   }
   const _bh = t.hp;
   t.hp = Math.max(0, t.hp - dmg);
+  transformDragon(t);
   if (B && B.o && B.o.boss && B.E.includes(t)) B.dmg = (B.dmg || 0) + (_bh - t.hp);
   const b = document.createElement("i");
   b.className = "fxb";
@@ -213,7 +214,7 @@ async function skill(u, s, a) {
       t.st.resUp = 3;
       t.resBonus = sk.res;
     });
-    lg("味方全体のRESが上がった");
+    lg("味方全体の魔法防御が上がった");
     snd(500, 0.3, "sine", 0.06, 1.5);
     await sleep(600);
   } else if (N === "閃光斬") await strike(u, T, sk.pow, "p", { crit: 0.25 });
@@ -289,6 +290,7 @@ async function act(u, s) {
     await sleep(700);
     return endAct(u);
   }
+  if (await scriptedAttack(u, s)) return;
   const a = s === "p" && !AUTO ? await pick(u) : ai(u, s),
     e = elOf(u);
   e.classList.add("lg");
@@ -360,6 +362,21 @@ function end(w) {
   win ? fin() : snd(180, 0.8, "sawtooth", 0.06, 0.4);
   B.busy = 0;
   lg(win ? "敵を倒した" : "味方が全滅した");
+  if (win && B.o.tale != null) {
+    const i = B.o.tale,
+      first = i === (meta.tale || 0);
+    if (first) {
+      meta.tale = i + 1;
+      if (i === 1) meta.frame = true;
+      if (i === 2) {
+        meta.ach.rainbow = 1;
+        meta.title = "rainbow";
+      }
+      saveMeta();
+    }
+    taleResult(i, first, gain, shE, drop, ups);
+    return;
+  }
   if (B.o.end) {
     if (win) meta.end = Math.max(meta.end || 0, B.o.end);
     saveMeta();
@@ -383,7 +400,7 @@ function end(w) {
       mx = bossMax(),
       dealt = B.dmg || 0;
     let bt = "";
-    if (!bs.done) {
+    if (!bs.done && B.o.week === bs.wk) {
       bs.dmg = Math.min(mx, bs.dmg + dealt);
       if (bs.dmg >= mx) {
         bs.done = 1;
@@ -469,9 +486,8 @@ async function intro() {
     e.classList.add("sm");
     snd(300 + ri * 90, 0.25, "triangle", 0.06, 2);
     if (ri >= 3) {
-      scr("burst", EC[u.b.els[0]]);
-      cap(u.b.rarity + " " + u.b.name, EC[u.b.els[0]], "22px");
-      await sleep(260);
+      subfx(u, "ring", EC[u.b.els[0]]);
+      await sleep(210);
     } else await sleep(110);
     setTimeout(() => e.classList.remove("sm"), 700);
   }
@@ -481,6 +497,7 @@ async function intro() {
 async function loop() {
   for (let r = 1; ; r++) {
     B.round = r;
+    telegraph();
     $("#btt").textContent = "ラウンド " + r;
     const order = [...B.P.map((u) => [u, "p"]), ...B.E.map((u) => [u, "e"])]
       .filter((x) => x[0].hp > 0)
@@ -492,7 +509,7 @@ async function loop() {
       const w = B.E.every((x) => x.hp <= 0) ? "p" : B.P.every((x) => x.hp <= 0) ? "e" : 0;
       if (w) {
         if ($("#statusOK")) dismiss();
-        end(w || "e");
+        end(w);
         if (w !== "p") postBattleTip();
         return;
       }
@@ -516,6 +533,7 @@ async function startBattle(d, o = {}) {
   if (o.foes && o.foes.length) {
     for (const fb of o.foes) E.push(unit(fb, 1));
   } else for (let i = 0; i < 3; i++) E.push(unit(await mk(sd + i * 97), mul));
+  if (o.exactHP) E[0].hp = E[0].mhp = o.exactHP;
   B.P = P;
   B.E = E;
   B.g = P.some((u) => (u.b.aw || 0) >= 1) ? 20 : 0;
@@ -648,11 +666,13 @@ function modeView() {
   $$(".mm").forEach((x) => (x.hidden = x.id !== "m-" + MODE));
   $$("#bmode button").forEach((b) => b.classList.toggle("on", b.dataset.m === MODE));
   if (MODE === "story")
-    $("#m-story").innerHTML = ST.map((c, i) => {
-      const open = (meta.story || 0) >= i,
-        dn = (meta.story || 0) > i;
-      return `<div class="skill"><b>${c.t}${dn ? "　クリア" : ""}</b><p>${c.s}</p><button class="btn ${open ? "" : "g"}" data-st="${i}" ${open ? "" : "disabled"} style="margin-top:8px">${open ? (dn ? "もう一度挑む" : "挑戦する") : "前の章をクリアで解放"}</button></div>`;
-    }).join("");
+    $("#m-story").innerHTML =
+      taleMenu() +
+      ST.map((c, i) => {
+        const open = (meta.story || 0) >= i,
+          dn = (meta.story || 0) > i;
+        return `<div class="skill"><b>${c.t}${dn ? "　クリア" : ""}</b><p>${c.s}</p><button class="btn ${open ? "" : "g"}" data-st="${i}" ${open ? "" : "disabled"} style="margin-top:8px">${open ? (dn ? "もう一度挑む" : "挑戦する") : "前の章をクリアで解放"}</button></div>`;
+      }).join("");
   if (MODE === "fr")
     $("#m-fr").innerHTML =
       `<div class="skill"><b>フレンドバトル（ゴースト対戦）</b><p>フレンドから受け取ったパーティファイルを読み込むと、そのパーティと戦えます（相手の操作はAIが行います）。報酬はCPUバトル「ふつう」と同じです。読み込んだパーティは、この画面を開いている間だけ有効です。</p>${FRP ? `<div class="grid3" style="margin-top:10px">${FRP.map((b) => `<div>${cardHTML(b, urlOf(b))}</div>`).join("")}</div><button class="btn" data-fr="1" style="margin-top:8px">このパーティと戦う</button>` : ""}<button class="btn g" data-frl="1" style="margin-top:8px">${FRP ? "別のファイルを読み込む" : "パーティファイルを読み込む"}</button></div><input type="file" id="ff1" accept="application/json,.json" hidden>`;
@@ -661,7 +681,7 @@ function modeView() {
       mx = bossMax(),
       pct = Math.min(100, Math.round((bs.dmg / mx) * 100));
     $("#m-boss").innerHTML =
-      `<div class="skill"><b>巨大幻獣チャレンジ（今週の幻獣）</b><p>週替わりで現れる巨大幻獣に、何度も挑んでダメージを積み重ねます。倒しきると討伐ボーナス結晶 +200。週が変わると次の幻獣が現れます。</p><div id="bossc"></div><p>与えたダメージ合計：${bs.dmg} / ${mx}（${pct}%）${bs.done ? "　討伐完了！" : ""}</p><div class="hpbar"><b style="width:${100 - pct}%"></b></div><button class="btn" data-boss="1" style="margin-top:8px">${bs.done ? "討伐済み（フルHPで練習できます）" : "巨大幻獣に挑む"}</button></div>`;
+      `<div class="skill"><b>巨大幻獣チャレンジ（今週の幻獣）</b><p>週替わりで現れる巨大幻獣に、何度も挑んでダメージを積み重ねます。倒しきると討伐ボーナス結晶 +200。大技の予告が出たら防御でダメージを半減しよう。週が変わると次の幻獣が現れます。</p><div id="bossc"></div><p>与えたダメージ合計：${bs.dmg} / ${mx}（${pct}%）${bs.done ? "　討伐完了！" : ""}</p><div class="hpbar"><b style="width:${100 - pct}%"></b></div><button class="btn" data-boss="1" style="margin-top:8px">${bs.done ? "討伐済み（フルHPで練習できます）" : "巨大幻獣に挑む"}</button></div>`;
     bossBeast().then((b) => {
       const c = document.getElementById("bossc");
       if (c) c.innerHTML = `<div style="max-width:220px;margin:8px auto">${cardHTML(b, urlOf(b))}</div>`;
@@ -716,10 +736,12 @@ $("#s-bat").addEventListener("click", async (e) => {
   if (bo) {
     const bs = bossState(),
       bb = await bossBeast();
-    bb.stats.HP = bs.done
-      ? Math.round((bossMax() - 50) / 2.6)
-      : Math.max(30, Math.round((bossMax() - bs.dmg - 50) / 2.6));
-    startBattle(1, { boss: 1, foes: [bb] });
+    startBattle(1, {
+      boss: 1,
+      week: bs.wk,
+      exactHP: bs.done ? bossMax() : Math.max(1, bossMax() - bs.dmg),
+      foes: [bb],
+    });
     return;
   }
   const s = e.target.closest("[data-st]");

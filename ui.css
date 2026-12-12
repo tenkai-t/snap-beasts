@@ -429,3 +429,41 @@ body.quiet .fxb {
     display: none !important;
   }
 }
+
+@media (max-height: 620px) {
+  #s-home #hero .card {
+    width: min(41vw, 23vh);
+  }
+  #hero {
+    min-height: 166px;
+    padding-block: 10px 7px;
+  }
+  #tagline {
+    margin-bottom: 6px;
+  }
+  #hero .homeCaption {
+    margin-top: 5px;
+  }
+  #samples {
+    padding: 3px;
+  }
+  #s-home .snapActions {
+    margin-top: 8px;
+  }
+}
+#hero:focus-visible {
+  outline: 2px solid var(--aqua);
+  outline-offset: -3px;
+}
+#hero .card .info {
+  overflow: hidden;
+}
+#s-home .stage .card .nm {
+  font-size: 13px;
+}
+#bt .bb button {
+  min-height: 44px;
+}
+#pan .acts button {
+  min-height: 46px;
+}

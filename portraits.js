@@ -36,7 +36,7 @@ function artDNA(b) {
 function portraitSVG(b, closed = false) {
   const f = b.f,
     { hue: h, sat, accent, seed } = artDNA(b),
-    el = b.els[0],
+    el = b.dragon ? "水" : b.els[0],
     alt = b.els[1],
     R = rng(seed + 1);
   const tint = (d, l, s = sat) => `hsl(${(h + d + 360) % 360} ${s}% ${l}%)`;
@@ -374,6 +374,15 @@ function portraitSVG(b, closed = false) {
       tr("translate(-87 225) rotate(-55) scale(.69)", crystal) +
       tr("translate(-58 224) rotate(15) scale(.63)", crystal) +
       star(-72, 220, 6);
+  }
+  if (b.dragon) {
+    back =
+      pair(
+        path("M44 174L115 86Q147 122 146 178L118 168L101 212L74 201", F, 4) +
+          path("M80 173L116 97L116 163L105 147L93 188", Z),
+      ) + back;
+    tuft += pair(path("M24 101L44 38L55 53L81 18L63 71L49 67L43 105", Z, 4));
+    crest = gem(0, 108, 11) + pair(star(18, 108, 6));
   }
   const glints = Array.from({ length: 9 + Math.round(f.val * 12) }, (_, j) =>
     star(Math.round((R() - 0.5) * 284), Math.round(12 + R() * 280), 2 + R() * 5, j % 3 ? W : C),

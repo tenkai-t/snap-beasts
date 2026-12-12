@@ -48,14 +48,19 @@ function openDB() {
   });
 }
 function dbAll() {
-  return new Promise((r) => {
-    if (!db) return r([]);
+  return new Promise((resolve) => {
+    if (!db) return resolve([]);
+    function fail() {
+      db?.close();
+      db = null;
+      resolve([]);
+    }
     try {
       const q = db.transaction("b").objectStore("b").getAll();
-      q.onsuccess = () => r(q.result);
-      q.onerror = () => r([]);
-    } catch (e) {
-      r([]);
+      q.onsuccess = () => resolve(q.result);
+      q.onerror = fail;
+    } catch {
+      fail();
     }
   });
 }
@@ -309,8 +314,10 @@ async function analyze(file) {
   const H = await sha(buf),
     id = hex(H);
   const f = features(px(bmp, 64, 64), 64);
-  const b = build(f, H);
-  return { id, f, ...b, ph: phash(bmp), rv: RV };
+  const b = build(f, H),
+    ph = phash(bmp);
+  bmp.close();
+  return { id, f, ...b, ph, rv: RV };
 }
 /* ---------- card ---------- */
 function cardHTML(b, url, full) {
@@ -319,7 +326,7 @@ function cardHTML(b, url, full) {
     (_, i) =>
       `<s style="left:${(i * 11 + 6) % 96}%;animation-delay:${-(i * 0.47)}s;animation-duration:${3 + (i % 3)}s"></s>`,
   ).join("");
-  return `<div class="card" data-r="${b.rarity}" style="--el:${EC[b.els[0]]}"><div class="holo"></div><span class="rb">${b.rarity}</span><span class="eb">${b.els.map((e) => `<i>${e}</i>`).join("")}</span>
+  return `<div class="card${meta.frame && !b.opponent ? " prism" : ""}" data-r="${b.rarity}" style="--el:${EC[b.els[0]]}"><div class="holo"></div><span class="rb">${b.rarity}</span><span class="eb">${b.els.map((e) => `<i>${e}</i>`).join("")}</span>
  <div class="in"><div class="art"><img class="${meta.photos && b.blob && !b.opponent ? "" : "spirit"}" src="${cardSource(b)}" alt="${b.name}"><div class="pt">${pts}</div></div><div class="info"><div class="nm">${b.nick || b.name}</div><div class="mt"><span>Lv.${Math.min(99, 1 + Math.floor((b.exp || 0) / 100))}${"★".repeat(b.aw || 0)}</span><span>${locked(b) ? "◆ " : ""}${b.fav ? "★ " : ""}${b.id.slice(0, 4)}</span></div></div></div></div>`;
 }
 function tilt(el) {
@@ -497,6 +504,12 @@ const tabCount = () => {
   return s.size;
 };
 const ACH = [
+  {
+    id: "rainbow",
+    n: "虹を編む者",
+    d: "外伝「色をなくした写真帳」の全3話をクリア",
+    ok: () => meta.tale >= 3,
+  },
   { id: "a10", n: "はじめの一歩", d: "幻獣を10体登録する", ok: () => beasts.length >= 10 },
   { id: "a50", n: "コレクター", d: "幻獣を50体登録する", ok: () => beasts.length >= 50 },
   { id: "a100", n: "大コレクター", d: "幻獣を100体登録する", ok: () => beasts.length >= 100 },
@@ -820,7 +833,10 @@ new IntersectionObserver(
 async function mkStore(file) {
   const bmp = await createImageBitmap(file, { imageOrientation: "from-image" }),
     k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
-  if (k === 1 && file.size < 900000) return file;
+  if (k === 1 && file.size < 900000) {
+    bmp.close();
+    return file;
+  }
   const c = document.createElement("canvas");
   c.width = Math.max(1, Math.round(bmp.width * k));
   c.height = Math.max(1, Math.round(bmp.height * k));
@@ -829,6 +845,7 @@ async function mkStore(file) {
   x.fillStyle = "#000";
   x.fillRect(0, 0, c.width, c.height);
   x.drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close();
   const bl = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.86));
   return bl && bl.size < file.size ? bl : file;
 }
@@ -918,14 +935,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const all = await dbAll(),
     mt = all.find((x) => x.id === "__meta");
   if (mt) meta = { ...meta, ...mt };
-  beasts = all.filter((x) => x.id !== "__meta").sort((a, b) => b.at - a.at);
-  for (const b of beasts)
-    if (b.rv !== RV && b.score != null && b.f) {
-      b.rarity = RAR[rarIdx(b.score, b.f)];
-      b.skill.cost = 10 + RAR.indexOf(b.rarity) * 3;
-      b.rv = RV;
-      dbPut({ ...b, _u: undefined });
-    }
+  beasts = all.filter((x) => x.id !== "__meta").sort((a, b) => b.at - a.at); // Existing identities and rarity rolls are permanent.
   for (const b of beasts)
     if (!b.th) {
       try {
@@ -937,6 +947,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   initArt();
   initAlbum();
   refresh();
+  $("#app").inert = false;
   if (!db) storageWarning();
   for (const b of beasts)
     if (!b.ph) {

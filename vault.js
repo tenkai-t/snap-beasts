@@ -122,6 +122,7 @@ async function mkTh(bl) {
   x.fillStyle = "#000";
   x.fillRect(0, 0, c.width, c.height);
   x.drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close();
   return c.toDataURL("image/jpeg", 0.88);
 }
 function toast(t) {
@@ -173,7 +174,7 @@ function openDetail(id) {
     if (prev) restoreBook();
   };
   $("#nickb").onclick = () => {
-    const n = prompt("ニックネーム（20文字まで。空にすると消えます）", b.nick || "");
+    const n = prompt("ニックネーム（20文字まで。空にすると消えます）", unescapeNick(b.nick));
     if (n === null) return;
     b.nick = esc(n.trim().slice(0, 20));
     dbPut({ ...b, _u: undefined });
