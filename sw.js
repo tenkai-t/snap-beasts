@@ -1,80 +1,56 @@
-// SNAP BEASTS Service Worker（オフライン対応）
-// 初回アクセス時に本体とアイコンをキャッシュし、オフラインでも遊べるようにする。
-// ページ本体はオンライン時に最新を取りに行き、キャッシュも更新する（更新が届く仕組み）。
-const CACHE_NAME = 'snap-beasts-v2';
-const CORE_FILES = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  './apple-touch-icon.png',
-  './icon-192.png',
-  './icon-512.png',
-  './icon-maskable-512.png',
-  './icon-32.png'
-];
-
-self.addEventListener('install', (event) => {
+const prefix = "snap-beasts-v",
+  cacheName = prefix + "1.1.0",
+  files = [
+    "./index.html",
+    "./manifest.webmanifest",
+    "./apple-touch-icon.png",
+    "./icon-192.png",
+    "./icon-32.png",
+    "./icon-512.png",
+    "./icon-maskable-512.png",
+    "./style.css?v=1.1.0",
+    "./ui.css?v=1.1.0",
+    "./game.js?v=1.1.0",
+    "./battle.js?v=1.1.0",
+    "./vault.js?v=1.1.0",
+    "./home.js?v=1.1.0",
+  ];
+const page = new URL("./index.html", self.location.href).href;
+self.addEventListener("install", (event) =>
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(CORE_FILES))
-      .then(() => self.skipWaiting())
-  );
-});
-
-self.addEventListener('activate', (event) => {
+    (async () => {
+      const cache = await caches.open(cacheName);
+      await cache.addAll(files.map((f) => new Request(f, { cache: "reload" })));
+      const text = await (await cache.match(page)).text();
+      if (!text.includes('data-release="1.1.0"')) throw new Error("Waiting for matching release");
+      await self.skipWaiting();
+    })(),
+  ),
+);
+self.addEventListener("activate", (event) =>
   event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-
-  // Google Fonts: キャッシュ優先（オフラインでもフォントを保つ）
-  if (url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com') {
-    event.respondWith(
-      caches.match(req, { ignoreSearch: true }).then((hit) => {
-        if (hit) return hit;
-        return fetch(req).then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-          return res;
-        });
-      })
-    );
-    return;
-  }
-
-  if (url.origin !== self.location.origin) return;
-
-  const isPage = req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('index.html');
-  if (isPage) {
-    // ページ本体: オンライン時は最新を取得してキャッシュも更新、オフライン時はキャッシュから返す
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
-          return res;
-        })
-        .catch(() => caches.match('./index.html', { ignoreSearch: true }))
-    );
-    return;
-  }
-
-  // アイコン・マニフェスト等: キャッシュ優先、なければ取得してキャッシュに保存
+    (async () => {
+      for (const k of await caches.keys())
+        if (k.startsWith(prefix) && k !== cacheName) await caches.delete(k);
+      await self.clients.claim();
+    })(),
+  ),
+);
+self.addEventListener("fetch", (event) => {
+  const req = event.request,
+    url = new URL(req.url);
+  if (req.method !== "GET" || !url.href.startsWith(self.registration.scope)) return;
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => {
-      if (hit) return hit;
-      return fetch(req).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-        return res;
-      });
-    })
+    (async () => {
+      const cache = await caches.open(cacheName);
+      if (req.mode === "navigate") {
+        try {
+          const r = await fetch(req, { cache: "no-cache" });
+          if (r.ok) return r;
+        } catch {}
+        return (await cache.match(page)) || Response.error();
+      }
+      return (await cache.match(req)) || fetch(req);
+    })(),
   );
 });
