@@ -320,7 +320,7 @@ function cardHTML(b, url, full) {
       `<s style="left:${(i * 11 + 6) % 96}%;animation-delay:${-(i * 0.47)}s;animation-duration:${3 + (i % 3)}s"></s>`,
   ).join("");
   return `<div class="card" data-r="${b.rarity}" style="--el:${EC[b.els[0]]}"><div class="holo"></div><span class="rb">${b.rarity}</span><span class="eb">${b.els.map((e) => `<i>${e}</i>`).join("")}</span>
- <div class="in"><div class="art"><img class="${meta.photos && b.blob && !b.opponent ? "" : "spirit"}" src="${cardSource(b)}" alt="${b.name}"><div class="pt">${pts}</div></div><div class="info"><div class="nm">${b.nick || b.name}</div><div class="mt"><span>Lv.${Math.min(99, 1 + Math.floor((b.exp || 0) / 100))}${"★".repeat(b.aw || 0)}</span><span>${b.id.slice(0, 6)}</span></div></div></div></div>`;
+ <div class="in"><div class="art"><img class="${meta.photos && b.blob && !b.opponent ? "" : "spirit"}" src="${cardSource(b)}" alt="${b.name}"><div class="pt">${pts}</div></div><div class="info"><div class="nm">${b.nick || b.name}</div><div class="mt"><span>Lv.${Math.min(99, 1 + Math.floor((b.exp || 0) / 100))}${"★".repeat(b.aw || 0)}</span><span>${locked(b) ? "◆ " : ""}${b.fav ? "★ " : ""}${b.id.slice(0, 4)}</span></div></div></div></div>`;
 }
 function tilt(el) {
   const c = el.querySelector(".card");
@@ -600,7 +600,7 @@ function refresh() {
     `<div class="skill" style="margin-top:14px"><b>今日のお題</b><p>${_th.t}　―　${meta.daily === _td ? "達成済み（結晶+30 獲得済み）" : "幻獣を登録すると自動で判定されます"}</p></div>`;
   const _bs = bingoState();
   $("#bingo").innerHTML =
-    `<div class="skill" style="margin-top:14px"><b>今週のお題ビンゴ</b><p>${_bs.lines || 0}ライン達成／残り${9 - _bs.done.filter((x) => x).length}マス（月曜に更新。1ライン結晶+100、全マス+300）</p><div class="bgrid">${_bs.cells.map((ti, i) => `<i class="${_bs.done[i] ? "on" : ""}">${BNAMES[ti]}${_bs.done[i] ? " ✓" : ""}</i>`).join("")}</div></div>`;
+    `<div class="skill" style="margin-top:14px"><b>今週のお題ビンゴ</b><p>${_bs.lines || 0}ライン達成／残り${9 - _bs.done.filter((x) => x).length}マス（月曜に更新。1ライン結晶+100、全マス+300）</p><div class="bgrid">${_bs.cells.map((ti, i) => `<button data-bingo="${ti}" ${_bs.done[i] ? "disabled" : ""}>${BNAMES[ti]}${_bs.done[i] ? " ✓" : ""}</button>`).join("")}</div></div>`;
   const _ta = ACH.find((a) => a.id === meta.title);
   $("#ttl").innerHTML =
     _ta && meta.ach && meta.ach[_ta.id]
@@ -617,10 +617,10 @@ function refresh() {
   const _els = Object.keys(EC),
     _rows = ["MR", "LR", "UR", "SSR", "SR", "R", "N"],
     _got = Object.keys(_own).length;
-  $("#ctab").innerHTML = beasts.length
-    ? `<p class="note" style="margin:0 0 6px">属性×レア度コレクション：${_got} / 84（${Math.round((_got / 84) * 100)}%）</p><div class="ctab"><i class="hd"></i>${_els.map((e) => `<i class="hd">${e}</i>`).join("")}${_rows.map((r) => `<i class="hd">${r}</i>${_els.map((e) => `<i class="${_own[e + "|" + r] ? "on" : ""}">${_own[e + "|" + r] || "・"}</i>`).join("")}`).join("")}</div>`
-    : "";
-  const top = [...beasts].sort((a, b) => RAR.indexOf(b.rarity) - RAR.indexOf(a.rarity))[0],
+  albumTable(_own, _got);
+  const top =
+      beasts.find((b) => b.id === meta.buddy) ||
+      [...beasts].sort((a, b) => RAR.indexOf(b.rarity) - RAR.indexOf(a.rarity))[0],
     hero = $("#hero");
   renderHome(top);
   const els = ["全て", ...new Set(beasts.flatMap((b) => b.els))];
@@ -630,6 +630,7 @@ function refresh() {
     .join("");
   let list = beasts.filter(
     (b) =>
+      (!cell || b.els.some((e) => e + "|" + b.rarity === cell)) &&
       (filter === "全て" || b.rarity === filter || b.els.includes(filter)) &&
       (!QUERY || (b.name + (b.nick || "") + b.els.join("")).includes(QUERY)),
   );
@@ -641,6 +642,7 @@ function refresh() {
     name: (a, b) => (a.nick || a.name).localeCompare(b.nick || b.name, "ja"),
   };
   list.sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || _sk[SORT](a, b));
+  SHOWN = 0;
   LIST = list;
   $("#grid").innerHTML = "";
   if (list.length) {
@@ -649,15 +651,17 @@ function refresh() {
   } else {
     $("#more").hidden = true;
     $("#grid").innerHTML =
-      `<div class="empty" style="grid-column:1/-1">ここに登録した幻獣が並びます。</div>`;
+      `<div class="empty" style="grid-column:1/-1">${beasts.length ? "条件に合う幻獣がいません。" : "最初の1枚を撮ると、ここに幻獣が並びます。"}</div>`;
   }
 }
 function go(n) {
+  if ($("#s-col").classList.contains("on")) rememberBook();
   document.activeElement?.blur();
   $$(".scr").forEach((s) => s.classList.toggle("on", s.id === "s-" + n));
   $$("nav button").forEach((b) => b.classList.toggle("on", b.dataset.go === n));
   $("main").scrollTop = 0;
   if (n === "col" || n === "home") refresh();
+  if (n === "col") restoreBook();
   if (n === "bat") batHome();
   if (n === "par") partyView();
   if (n === "home") sizeInfo();
@@ -667,6 +671,7 @@ document.addEventListener("click", (e) => {
   if (g) go(g.dataset.go);
   const f = e.target.closest("[data-f]");
   if (f) {
+    cell = null;
     filter = f.dataset.f;
     refresh();
   }
@@ -677,6 +682,7 @@ document.addEventListener("click", (e) => {
   }
 });
 $("#srch").oninput = (e) => {
+  cell = null;
   QUERY = e.target.value.trim();
   refresh();
 };
@@ -929,6 +935,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   initHome();
   initArt();
+  initAlbum();
   refresh();
   if (!db) storageWarning();
   for (const b of beasts)

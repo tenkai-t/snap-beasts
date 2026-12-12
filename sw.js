@@ -1,5 +1,5 @@
 const prefix = "snap-beasts-v",
-  cacheName = prefix + "1.2.0",
+  cacheName = prefix + "1.3.0",
   files = [
     "./index.html",
     "./manifest.webmanifest",
@@ -8,14 +8,17 @@ const prefix = "snap-beasts-v",
     "./icon-32.png",
     "./icon-512.png",
     "./icon-maskable-512.png",
-    "./style.css?v=1.2.0",
-    "./art.css?v=1.2.0",
-    "./ui.css?v=1.2.0",
-    "./game.js?v=1.2.0",
-    "./battle.js?v=1.2.0",
-    "./vault.js?v=1.2.0",
-    "./home.js?v=1.2.0",
-    "./portraits.js?v=1.2.0",
+    "./style.css?v=1.3.0",
+    "./album.css?v=1.3.0",
+    "./art.css?v=1.3.0",
+    "./ui.css?v=1.3.0",
+    "./game.js?v=1.3.0",
+    "./battle.js?v=1.3.0",
+    "./vault.js?v=1.3.0",
+    "./album.js?v=1.3.0",
+    "./backup.js?v=1.3.0",
+    "./home.js?v=1.3.0",
+    "./portraits.js?v=1.3.0",
   ];
 const page = new URL("./index.html", self.location.href).href;
 self.addEventListener("install", (event) =>
@@ -24,7 +27,7 @@ self.addEventListener("install", (event) =>
       const cache = await caches.open(cacheName);
       await cache.addAll(files.map((f) => new Request(f, { cache: "reload" })));
       const text = await (await cache.match(page)).text();
-      if (!text.includes('data-release="1.2.0"')) throw new Error("Waiting for matching release");
+      if (!text.includes('data-release="1.3.0"')) throw new Error("Waiting for matching release");
       await self.skipWaiting();
     })(),
   ),

@@ -137,7 +137,7 @@ function renderHome(top) {
   }
   $("#demo").disabled = false;
   const h = $("#hero");
-  h.innerHTML = `<div class="starwell"></div><span class="badge">${empty ? "おためし" : "最高レア"}</span>
+  h.innerHTML = `<div class="starwell"></div><span class="badge">${empty ? "おためし" : b.id === meta.buddy ? "★ 相棒" : "最高レア"}</span>
  <div class="stage">${cardHTML(b, urlOf(b))}</div><div class="homeCaption">${empty ? sampleLabels[sampleIndex] + "から誕生" : forms[b.els[0]]}</div>`;
   h.onclick = () => (empty ? $("#demo").click() : openDetail(b.id));
   if (empty)
@@ -187,7 +187,7 @@ function dismiss() {
   $("#rvw").onclick = null;
   $("#rvw").replaceChildren();
 }
-function resultScreen(b, { demo = false, duplicate = false, notes = "" } = {}) {
+function resultScreen(b, { demo = false, duplicate = false, revisit = false, notes = "" } = {}) {
   const label = demo ? "おためし召喚" : duplicate ? "登録済みの幻獣です" : "図鑑に登録しました";
   const body = detailHTML(b).split('<div class="bars"')[1];
   const box = overlay(`<div class="born"><div class="eyebrow">✧　${label}　✧</div>
@@ -198,7 +198,8 @@ function resultScreen(b, { demo = false, duplicate = false, notes = "" } = {}) {
  <div id="afterSnap"></div><details><summary>能力とスキル</summary><div class="bars"${body}</details></div>`);
   tilt(box);
   flipControl(b);
-  if (!duplicate) reveal(b);
+  if (!demo) resultExtras(b);
+  if (!duplicate && !revisit) reveal(b);
   $("#lead").onclick = () => {
     dismiss();
     startBattle(0, { lead: b, demo });

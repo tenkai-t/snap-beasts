@@ -9,11 +9,12 @@
     <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png" />
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="theme-color" content="#0c0a18" />
-    <link rel="stylesheet" href="./style.css?v=1.2.0" />
-    <link rel="stylesheet" href="./art.css?v=1.2.0" />
-    <link rel="stylesheet" href="./ui.css?v=1.2.0" />
+    <link rel="stylesheet" href="./style.css?v=1.3.0" />
+    <link rel="stylesheet" href="./album.css?v=1.3.0" />
+    <link rel="stylesheet" href="./art.css?v=1.3.0" />
+    <link rel="stylesheet" href="./ui.css?v=1.3.0" />
   </head>
-  <body data-release="1.2.0">
+  <body data-release="1.3.0">
     <div id="app">
       <main>
         <section class="scr on" id="s-home">
@@ -45,7 +46,7 @@
           <div id="ttl"></div>
           <button class="btn g" id="achb" style="margin-top: 10px">実績・称号</button>
           <details id="prefs">
-            <summary>設定とデータ管理　<span>v1.2.0</span></summary>
+            <summary>設定とデータ管理　<span>v1.3.0</span></summary>
             <label class="switch"><input id="reduceFx" type="checkbox" /> 光や動きをひかえめにする</label>
             <div id="artPrefs"></div>
             <p class="note">
@@ -83,14 +84,21 @@
           </p>
         </section>
         <section class="scr" id="s-col">
-          <h2 class="serif">図鑑</h2>
-          <p class="note" id="rst" style="margin: 0 0 10px"></p>
-          <div class="row" style="margin: 0 0 10px">
-            <button class="btn g" id="selb" style="padding: 8px; font-size: 13px">選択して削除</button
-            ><button class="btn g" id="selx" style="padding: 8px; font-size: 13px" hidden>
-              キャンセル
-            </button>
+          <div class="mast">
+            <h2 class="serif">図鑑</h2>
+            <button id="guideBook" class="link">12属性の見本　›</button>
           </div>
+          <div id="ctab"></div>
+          <details id="manage">
+            <summary>内訳・まとめて削除</summary>
+            <p class="note" id="rst" style="margin: 0 0 10px"></p>
+            <div class="row" style="margin: 0 0 10px">
+              <button class="btn g" id="selb" style="padding: 8px; font-size: 13px">選択して削除</button
+              ><button class="btn g" id="selx" style="padding: 8px; font-size: 13px" hidden>
+                キャンセル
+              </button>
+            </div>
+          </details>
           <div class="row" style="margin: 0 0 10px">
             <input class="cin" id="srch" placeholder="名前・属性で検索" /><select class="cin" id="srt">
               <option value="new">登録順</option>
@@ -100,7 +108,7 @@
               <option value="name">名前順</option>
             </select>
           </div>
-          <div id="ctab"></div>
+          <div id="chosen"></div>
           <div class="fl" id="flt"></div>
           <div class="grid" id="grid"></div>
           <div id="more" style="height: 40px" hidden></div>
@@ -156,10 +164,12 @@
     </div>
     <div id="rv"><div class="w" id="rvw"></div></div>
 
-    <script src="./game.js?v=1.2.0"></script>
-    <script src="./battle.js?v=1.2.0"></script>
-    <script src="./vault.js?v=1.2.0"></script>
-    <script src="./home.js?v=1.2.0"></script>
-    <script src="./portraits.js?v=1.2.0"></script>
+    <script src="./game.js?v=1.3.0"></script>
+    <script src="./battle.js?v=1.3.0"></script>
+    <script src="./vault.js?v=1.3.0"></script>
+    <script src="./album.js?v=1.3.0"></script>
+    <script src="./backup.js?v=1.3.0"></script>
+    <script src="./home.js?v=1.3.0"></script>
+    <script src="./portraits.js?v=1.3.0"></script>
   </body>
 </html>

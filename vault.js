@@ -1,155 +1,3 @@
-async function exportData() {
-  const dm = $("#dm");
-  if (!beasts.length) {
-    dm.textContent = "保存する幻獣がまだいません。";
-    return;
-  }
-  const dl = window.claude && (await claude.use("downloads").catch(() => null));
-  const saveFile = async (filename, data) => {
-    if (dl) return dl.save({ filename, data });
-    const u = URL.createObjectURL(new Blob([data], { type: "application/json" })),
-      a = document.createElement("a");
-    a.href = u;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(u), 4000);
-    await new Promise((r) => setTimeout(r, 350));
-  };
-  const items = [];
-  for (const b of beasts)
-    items.push({
-      id: b.id,
-      nick: b.nick || "",
-      exp: b.exp || 0,
-      sl: b.sl || 1,
-      aw: b.aw || 0,
-      eq: b.eq || null,
-      eql: b.eql || 1,
-      fav: b.fav ? 1 : 0,
-      at: b.at,
-      a: { id: b.id, f: b.f || null, ph: b.ph || null },
-      img: await b64(b.blob),
-    });
-  try {
-    const P = 60,
-      N = Math.ceil(items.length / P);
-    for (let k = 0; k < N; k++) {
-      dm.textContent = `保存中 ${k + 1} / ${N}`;
-      await saveFile(
-        N > 1 ? `snap-beasts-backup-${k + 1}of${N}.json` : "snap-beasts-backup.json",
-        JSON.stringify({
-          app: "chroma-beasts",
-          v: 1,
-          rv: RV,
-          at: Date.now(),
-          items: items.slice(k * P, k * P + P),
-          meta: {
-            sh: meta.sh,
-            inv: meta.inv,
-            story: meta.story || 0,
-            ch: meta.ch || {},
-            end: meta.end || 0,
-            daily: meta.daily || "",
-            wins: meta.wins || 0,
-            dcnt: meta.dcnt || 0,
-            bossKills: meta.bossKills || 0,
-            blines: meta.blines || 0,
-            bfull: meta.bfull || 0,
-            ach: meta.ach || {},
-            title: meta.title || "",
-            bingo: meta.bingo || null,
-            boss: meta.boss || null,
-          },
-        }),
-      );
-    }
-    dm.textContent = `${items.length}体を${N}個のファイルに保存しました。`;
-  } catch (e) {
-    dm.textContent = e && e.code === "declined" ? "保存をキャンセルしました。" : "保存できませんでした。";
-  }
-}
-async function importData(file) {
-  const dm = $("#dm");
-  let n = 0,
-    s = 0,
-    bad = 0;
-  dm.textContent = "復元しています…";
-  try {
-    const j = JSON.parse(await file.text());
-    if (j.app !== "chroma-beasts" || !Array.isArray(j.items)) throw 0;
-    for (const it of j.items.slice(0, 500)) {
-      try {
-        if (beasts.length >= MAXB) throw 0;
-        if (typeof it.img !== "string" || !it.img.startsWith("data:image/")) throw 0;
-        const bl = unb64(it.img),
-          r = await restoreAnalysis(it, bl);
-        if (beasts.some((x) => x.id === r.id)) {
-          s++;
-          continue;
-        }
-        const b = {
-          ...r,
-          blob: bl,
-          at: +it.at || Date.now(),
-          nick: esc(String(it.nick || "").slice(0, 20)),
-          exp: Math.max(0, Math.min(9800, +it.exp || 0)),
-          sl: Math.max(1, Math.min(5, +it.sl || 1)),
-          aw: Math.max(0, Math.min(3, +it.aw || 0)),
-          eq: eqOf(it.eq) ? it.eq : null,
-          eql: Math.max(1, Math.min(5, +it.eql || 1)),
-          fav: it.fav ? 1 : 0,
-          th: await mkTh(bl),
-        };
-        beasts.push(b);
-        dbPut({ ...b, _u: undefined });
-        n++;
-      } catch (e) {
-        bad++;
-      }
-    }
-    if (j.meta) {
-      meta.wins = Math.max(meta.wins || 0, +j.meta.wins || 0);
-      meta.dcnt = Math.max(meta.dcnt || 0, +j.meta.dcnt || 0);
-      meta.bossKills = Math.max(meta.bossKills || 0, +j.meta.bossKills || 0);
-      meta.blines = Math.max(meta.blines || 0, +j.meta.blines || 0);
-      meta.bfull = Math.max(meta.bfull || 0, +j.meta.bfull || 0);
-      meta.ach = { ...(j.meta.ach || {}), ...(meta.ach || {}) };
-      if (j.meta.title && meta.ach[j.meta.title] && !meta.title) meta.title = j.meta.title;
-      if (
-        j.meta.bingo &&
-        j.meta.bingo.wk === weekKey() &&
-        (!meta.bingo ||
-          meta.bingo.wk !== j.meta.bingo.wk ||
-          j.meta.bingo.done.filter((x) => x).length >= (meta.bingo.done || []).filter((x) => x).length)
-      )
-        meta.bingo = j.meta.bingo;
-      if (
-        j.meta.boss &&
-        j.meta.boss.wk === weekKey() &&
-        (!meta.boss || meta.boss.wk !== j.meta.boss.wk || (j.meta.boss.dmg || 0) >= (meta.boss.dmg || 0))
-      )
-        meta.boss = j.meta.boss;
-      meta.end = Math.max(meta.end || 0, Math.min(999, +j.meta.end || 0));
-      if (j.meta.daily === todayStr()) meta.daily = j.meta.daily;
-      meta.story = Math.max(meta.story || 0, Math.min(5, +j.meta.story || 0));
-      meta.ch = {
-        ...(meta.ch || {}),
-        ...Object.fromEntries(CH.filter((c) => (j.meta.ch || {})[c.id]).map((c) => [c.id, 1])),
-      };
-      meta.sh = Math.max(meta.sh, Math.min(99999, +j.meta.sh || 0));
-      for (const e of EQ)
-        meta.inv[e.id] = Math.max(meta.inv[e.id] || 0, Math.min(99, +(j.meta.inv || {})[e.id] || 0));
-      saveMeta();
-    }
-    beasts.sort((a, b) => b.at - a.at);
-    refresh();
-    dm.textContent = `${n}体を復元しました${s ? `（登録済み${s}体はスキップ）` : ""}${bad ? `（読み込めなかった${bad}件）` : ""}。名前・能力は画像から再計算されます。`;
-  } catch (e) {
-    dm.textContent = "復元できませんでした。バックアップファイルを確認してください。";
-  }
-}
 const dlSave = async (filename, data) => {
   const dl = window.claude && (await claude.use("downloads").catch(() => null));
   if (dl) return dl.save({ filename, data });
@@ -239,15 +87,12 @@ document.addEventListener("change", (e) => {
 });
 $("#sharep").onclick = shareParty;
 $("#achb").onclick = openAch;
-$("#exp").onclick = exportData;
+$("#exp").onclick = () => exportData();
 $("#imp").onclick = () => $("#f3").click();
 $("#f3").onchange = async (e) => {
   const fl = [...e.target.files];
   e.target.value = "";
-  const b0 = beasts.length;
-  for (const f of fl) await importData(f);
-  if (fl.length > 1)
-    $("#dm").textContent = `${fl.length}個のファイルから${beasts.length - b0}体を復元しました。`;
+  await importData(fl);
 };
 const EQ = [
   { id: "atk", n: "紅玉の牙", k: "ATK" },
@@ -280,12 +125,16 @@ async function mkTh(bl) {
   return c.toDataURL("image/jpeg", 0.88);
 }
 function toast(t) {
-  const e = document.createElement("div");
-  e.className = "ucap";
-  e.style.cssText = "top:12%;font-size:16px;--fc:#9a7bff";
+  let e = $("#toast");
+  if (!e) {
+    e = document.createElement("div");
+    e.id = "toast";
+    e.role = "status";
+    document.body.append(e);
+  }
   e.textContent = t;
-  document.body.appendChild(e);
-  setTimeout(() => e.remove(), 950);
+  clearTimeout(e.timer);
+  e.timer = setTimeout(() => e.remove(), 1800);
 }
 function growHTML(b) {
   const sl = b.sl || 1,
@@ -305,7 +154,7 @@ function growHTML(b) {
 function openDetail(id) {
   const b = beasts.find((x) => x.id === id);
   if (!b) return;
-  const y = $("#rv").scrollTop;
+  const y = $("#rvw .friendButtons") ? $("#rv").scrollTop : 0;
   $("#rvw").innerHTML =
     detailHTML(b) +
     growHTML(b) +
@@ -313,10 +162,14 @@ function openDetail(id) {
   $("#rv").classList.add("on");
   tilt($("#rvw"));
   flipControl(b);
+  friendControls(b);
   $("#rv").scrollTop = y;
   $("#ok").onclick = () => {
-    $("#rv").classList.remove("on");
+    const prev = $(".scr.on").id === "s-col";
+    if (prev) rememberBook();
+    dismiss();
     refresh();
+    if (prev) restoreBook();
   };
   $("#nickb").onclick = () => {
     const n = prompt("ニックネーム（20文字まで。空にすると消えます）", b.nick || "");
@@ -437,6 +290,7 @@ function delIds(ids) {
     const i = beasts.findIndex((b) => b.id === id);
     if (i < 0) continue;
     const b = beasts[i];
+    if (locked(b)) continue;
     if (b._u) URL.revokeObjectURL(b._u);
     if (b.eq) meta.inv[b.eq] = (meta.inv[b.eq] || 0) + 1;
     beasts.splice(i, 1);
@@ -462,12 +316,15 @@ function selView() {
 }
 function toggleSel(c) {
   const id = c.dataset.id;
+  if (locked(beasts.find((b) => b.id === id))) return toast("ロック中のため選べません");
+  sdc = 0;
   SEL.has(id) ? SEL.delete(id) : SEL.add(id);
   selView();
 }
 let sdc = 0;
 $("#selb").onclick = () => {
   if (!SEL) {
+    sdc = 0;
     SEL = new Set();
     selView();
     return;
