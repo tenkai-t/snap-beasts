@@ -100,7 +100,7 @@ const EQ = [
   { id: "mag", n: "紫玉の杖", k: "MAG" },
   { id: "res", n: "翠玉の護符", k: "RES" },
   { id: "spd", n: "黄玉の羽", k: "SPD" },
-  { id: "hp", n: "金玉の心", k: "HP" },
+  { id: "hp", n: "金晶の心", k: "HP" },
 ];
 const eqOf = (id) => EQ.find((e) => e.id === id),
   lvOf = (b) => Math.min(99, 1 + Math.floor((b.exp || 0) / 100));
@@ -147,9 +147,10 @@ function growHTML(b) {
       "共鳴：与えるダメージ+15%",
     ];
   return `<div class="grow"><h3 class="serif">育成　<small>結晶 ${meta.sh}</small></h3>
-<div class="skill"><b>スキル強化 Lv.${sl}/5</b><p>威力が12%ずつ上がります。${sl < 5 ? `必要：結晶 ${40 * sl}` : "最大です"}</p>${sl < 5 ? `<button data-g="sk">強化する</button>` : ""}</div>
+<div class="skill"><b>スキル強化 Lv.${sl}/5</b><p>${trainingText(b)}${sl < 5 ? `必要：結晶 ${40 * sl}` : "最大です"}</p>${sl < 5 ? `<button data-g="sk">強化する</button>` : ""}</div>
 <div class="skill"><b>覚醒 ${aw}/3</b><p>全能力+8%。${TR.map((t, i) => `<br>${i < aw ? "解放" : "未解放"}　${t}`).join("")}</p>${aw < 3 ? `<p>必要：Lv.${[5, 10, 20][aw]} ／ 結晶 ${100 * (aw + 1)}</p><button data-g="aw">覚醒する</button>` : ""}</div>
-<div class="skill"><b>装備：${e ? e.n + " Lv." + (b.eql || 1) + "（" + e.k + "+" + (15 + 5 * ((b.eql || 1) - 1)) + "%）" : "なし"}</b><p>${inv.length || e ? "持っている装備から選びます。" : "バトルに勝つと手に入ります。"}</p>${e ? ((b.eql || 1) < 5 ? `<p>強化で効果が+5%上がります。必要：結晶 ${60 * (b.eql || 1)}</p><button data-g="eup">装備を強化する</button>` : `<p>装備Lv.は最大です。</p>`) : ""}<div class="eqs">${inv.map((x) => `<button data-g="eq" data-v="${x.id}">${x.n}（${x.k}+15%）×${meta.inv[x.id]}</button>`).join("")}${e ? `<button data-g="eq" data-v="">外す</button>` : ""}</div></div></div>`;
+<div class="skill"><b>装備：${e ? e.n + " Lv." + (b.eql || 1) + "（" + e.k + "+" + (15 + 5 * ((b.eql || 1) - 1)) + "%）" : "なし"}</b><p>${inv.length || e ? "持っている装備から選びます。" : "バトルに勝つと手に入ります。"}</p>${e ? ((b.eql || 1) < 5 ? `<p>強化で効果が+5%上がります。必要：結晶 ${60 * (b.eql || 1)}</p><button data-g="eup">装備を強化する</button>` : `<p>装備Lv.は最大です。</p>`) : ""}<div class="eqs">${inv.map(gearChoices).join("")}
+${e ? `<button data-g="eq" data-v="">外す</button>` : ""}</div></div></div>`;
 }
 function openDetail(id) {
   const b = beasts.find((x) => x.id === id);
@@ -192,41 +193,7 @@ function openDetail(id) {
     if (a) grow(b, a.dataset.g, a.dataset.v);
   };
 }
-function grow(b, t, v) {
-  if (t === "sk") {
-    const c = 40 * (b.sl || 1);
-    if ((b.sl || 1) >= 5) return;
-    if (meta.sh < c) return toast("結晶が足りません");
-    meta.sh -= c;
-    b.sl = (b.sl || 1) + 1;
-  } else if (t === "aw") {
-    const a = b.aw || 0,
-      c = 100 * (a + 1);
-    if (a >= 3) return;
-    if (lvOf(b) < [5, 10, 20][a]) return toast(`Lv.${[5, 10, 20][a]}が必要です`);
-    if (meta.sh < c) return toast("結晶が足りません");
-    meta.sh -= c;
-    b.aw = a + 1;
-  } else if (t === "eq") {
-    if (b.eq) meta.inv[b.eq] = (meta.inv[b.eq] || 0) + 1;
-    if (v) {
-      if (!meta.inv[v]) return;
-      meta.inv[v]--;
-      b.eq = v;
-    } else b.eq = null;
-    b.eql = 1;
-  } else if (t === "eup") {
-    const lv = b.eql || 1,
-      c = 60 * lv;
-    if (!b.eq || lv >= 5) return;
-    if (meta.sh < c) return toast("結晶が足りません");
-    meta.sh -= c;
-    b.eql = lv + 1;
-  }
-  saveMeta();
-  dbPut({ ...b, _u: undefined });
-  openDetail(b.id);
-}
+
 function partyView() {
   meta.pt = meta.pt.filter((id) => beasts.some((b) => b.id === id));
   const sel = meta.pt;
@@ -238,20 +205,24 @@ function partyView() {
         : `<div class="slot" style="width:100%;font-size:12px">空き</div>`;
     })
     .join("");
-  $("#plist").innerHTML = beasts.length
-    ? beasts
+  teamPanel();
+  const pool = beasts.filter(
+    (b) => (!teamEl || b.els.includes(teamEl)) && (!teamRole || role(b) === teamRole),
+  );
+  $("#plist").innerHTML = pool.length
+    ? pool
         .slice(0, PL)
         .map(
           (b) =>
-            `<div data-pid="${b.id}" class="${sel.includes(b.id) ? "sel" : ""}">${cardHTML(b, urlOf(b))}</div>`,
+            `<div data-pid="${b.id}" class="${sel.includes(b.id) ? "sel" : ""}">${cardHTML(b, urlOf(b))}<span>${role(b)} ・ ${b.els.join("/")}</span></div>`,
         )
         .join("") +
-      (beasts.length > PL
-        ? `<button class="btn g" id="plm" style="grid-column:1/-1">さらに表示（残り${beasts.length - PL}体）</button>`
+      (pool.length > PL
+        ? `<button class="btn g" id="plm" style="grid-column:1/-1">さらに表示（残り${pool.length - PL}体）</button>`
         : "")
-    : `<div class="empty" style="grid-column:1/-1">図鑑に幻獣を登録すると編成できます。</div>`;
+    : `<div class="empty" style="grid-column:1/-1">${beasts.length ? "条件に合う幻獣がいません。" : "図鑑に幻獣を登録すると編成できます。"}</div>`;
   $("#pinfo").textContent = sel.length
-    ? `${sel.length}体を編成中。足りない分は仮の味方が入ります。`
+    ? `${sel.length}体を編成中${sel.length < 3 ? "。通常戦では助っ人が入ります。" : ""}`
     : "未設定のときは、能力の高い3体が自動で選ばれます。";
 }
 $("#s-par").addEventListener("click", (e) => {
@@ -285,25 +256,7 @@ function dtap(b, t, fn) {
     fn();
   };
 }
-function delIds(ids) {
-  for (const id of ids) {
-    const i = beasts.findIndex((b) => b.id === id);
-    if (i < 0) continue;
-    const b = beasts[i];
-    if (locked(b)) continue;
-    if (b._u) URL.revokeObjectURL(b._u);
-    if (b.eq) meta.inv[b.eq] = (meta.inv[b.eq] || 0) + 1;
-    beasts.splice(i, 1);
-    try {
-      if (db) db.transaction("b", "readwrite").objectStore("b").delete(id);
-    } catch (e) {}
-  }
-  meta.pt = meta.pt.filter((x) => beasts.some((b) => b.id === x));
-  saveMeta();
-  refresh();
-  selView();
-  sizeInfo();
-}
+
 function selView() {
   const on = !!SEL;
   $("#selx").hidden = !on;
@@ -343,7 +296,6 @@ $("#selb").onclick = () => {
   const ids = [...SEL];
   SEL = null;
   delIds(ids);
-  toast(`${ids.length}体を削除しました`);
 };
 $("#selx").onclick = () => {
   SEL = null;

@@ -279,7 +279,7 @@ function build(f, H) {
     [true, f.con, "閃光斬", "敵単体へ高威力の一撃", 110, 80, 3, "急所率上昇"],
     [true, f.sym, "完全防御", "2ターン被ダメージを半減", 0, 100, 2, "DEF上昇"],
     [true, f.ent, "虹彩共鳴", "属性相性を無視して攻撃", 75, 95, 3, "相性補正"],
-    [true, f.cx, "幻影乱舞", "3回連続の小ダメージ", 45, 75, 4, "混乱"],
+    [true, f.cx, "幻影乱舞", "3回連続の小ダメージ", 45, 75, 4, "麻痺"],
     [f.dom >= 3 && f.dom <= 4, f.sat + f.tex, "翠命再生", "味方1体のHPを回復", 0, 100, 3, "継続回復"],
     [f.dom >= 8 && f.dom <= 9, f.edge + f.sat * 0.5, "紫電連鎖", "雷が敵を連鎖して貫く", 70, 90, 3, "麻痺"],
   ]
@@ -351,7 +351,7 @@ function detailHTML(b) {
     .join("");
   return `<div class="stage">${cardHTML(b, urlOf(b))}</div><h2 class="serif" style="text-align:center;margin:0">${b.name}</h2><p class="sub" style="text-align:center">${RN[b.rarity]} ・ ${b.els.join(" / ")}</p>
  <div class="bars" style="--c1:${EC[b.els[0]]};--c2:#fff">${bars}</div>
- <div class="skill"><b>${b.skill.name}</b><p>${b.skill.desc}</p><p>威力 ${b.skill.pow || "-"} ／ エネルギー消費 ${scost(b)} ／ ${b.skill.fx}</p></div>
+ <div class="skill"><b>${b.skill.name}</b><p>${skillInfo(b).detail}</p><p>${skillInfo(b).value} ／ エネルギー消費 ${scost(b)}</p></div>
  <p class="id">画像ID：${b.id}<br>ルール：${b.rv}<br>希少度スコア：${b.score}</p>`;
 }
 /* ---------- flow ---------- */

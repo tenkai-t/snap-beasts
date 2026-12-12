@@ -9,12 +9,13 @@
     <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png" />
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="theme-color" content="#0c0a18" />
-    <link rel="stylesheet" href="./style.css?v=1.3.0" />
-    <link rel="stylesheet" href="./album.css?v=1.3.0" />
-    <link rel="stylesheet" href="./art.css?v=1.3.0" />
-    <link rel="stylesheet" href="./ui.css?v=1.3.0" />
+    <link rel="stylesheet" href="./style.css?v=1.4.0" />
+    <link rel="stylesheet" href="./album.css?v=1.4.0" />
+    <link rel="stylesheet" href="./art.css?v=1.4.0" />
+    <link rel="stylesheet" href="./ui.css?v=1.4.0" />
+    <link rel="stylesheet" href="./war.css?v=1.4.0" />
   </head>
-  <body data-release="1.3.0">
+  <body data-release="1.4.0">
     <div id="app">
       <main>
         <section class="scr on" id="s-home">
@@ -46,7 +47,7 @@
           <div id="ttl"></div>
           <button class="btn g" id="achb" style="margin-top: 10px">実績・称号</button>
           <details id="prefs">
-            <summary>設定とデータ管理　<span>v1.3.0</span></summary>
+            <summary>設定とデータ管理　<span>v1.4.0</span></summary>
             <label class="switch"><input id="reduceFx" type="checkbox" /> 光や動きをひかえめにする</label>
             <div id="artPrefs"></div>
             <p class="note">
@@ -115,9 +116,12 @@
         </section>
         <section class="scr" id="s-par">
           <h2 class="serif">編成</h2>
-          <p class="sub">バトルに出す幻獣を最大3体選びます。タップで入れ替えます。</p>
+          <p class="sub">
+            バトルに出す幻獣を最大3体選びます。外したい仲間をタップしてから、次の仲間を選びましょう。
+          </p>
           <div class="grid3" id="pslot"></div>
           <p class="note" id="pinfo"></p>
+          <div id="teamPanel"></div>
           <div class="grid3" id="plist"></div>
           <button class="btn g" id="sharep" style="margin-top: 12px">幻獣の姿だけを共有する</button>
           <p class="note" id="pmsg">
@@ -164,12 +168,14 @@
     </div>
     <div id="rv"><div class="w" id="rvw"></div></div>
 
-    <script src="./game.js?v=1.3.0"></script>
-    <script src="./battle.js?v=1.3.0"></script>
-    <script src="./vault.js?v=1.3.0"></script>
-    <script src="./album.js?v=1.3.0"></script>
-    <script src="./backup.js?v=1.3.0"></script>
-    <script src="./home.js?v=1.3.0"></script>
-    <script src="./portraits.js?v=1.3.0"></script>
+    <script src="./game.js?v=1.4.0"></script>
+    <script src="./battle.js?v=1.4.0"></script>
+    <script src="./vault.js?v=1.4.0"></script>
+    <script src="./album.js?v=1.4.0"></script>
+    <script src="./backup.js?v=1.4.0"></script>
+    <script src="./home.js?v=1.4.0"></script>
+    <script src="./portraits.js?v=1.4.0"></script>
+    <script src="./roster.js?v=1.4.0"></script>
+    <script src="./tactics.js?v=1.4.0"></script>
   </body>
 </html>

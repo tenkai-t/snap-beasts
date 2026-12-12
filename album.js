@@ -165,6 +165,7 @@ function compare(a, back) {
 function friendControls(b) {
   const row = document.createElement("div");
   row.className = "friendButtons";
+  row.dataset.for = b.id;
   row.innerHTML = `<div class="row"><button class="btn g" id="buddy">${meta.buddy === b.id ? "相棒を解除" : "相棒にする"}</button><button class="btn g" id="lock">${b.lock ? "ロックを解除" : "削除ロック"}</button></div>
  ${beasts.length > 1 ? '<button class="btn g" id="compare">撮り比べる</button>' : ""}`;
   $("#rvw .flip").after(row);

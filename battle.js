@@ -85,7 +85,7 @@ function batHome() {
     : `<div class="empty" style="grid-column:1/-1">登録した幻獣がいないため、仮の味方で戦います。</div>`;
 }
 function unit(b, mul, guest) {
-  const lv = 1 + Math.floor((b.exp || 0) / 100),
+  const lv = lvOf(b),
     k = (1 + 0.03 * (lv - 1)) * mul,
     s = effStats(b),
     mhp = Math.round((s.HP * 2.6 + 50) * k);
@@ -108,28 +108,14 @@ function unit(b, mul, guest) {
 const sideOf = (u) => (B.P.includes(u) ? "p" : "e"),
   foes = (s) => (s === "p" ? B.E : B.P),
   allies = (s) => (s === "p" ? B.P : B.E),
-  nm = (u) => u.b.name;
+  nm = (u) => u.b.nick || u.b.name;
 const elOf = (u) => document.getElementById(sideOf(u) + (sideOf(u) === "p" ? B.P : B.E).indexOf(u));
 const lg = (t) => {
   $("#blog").textContent = t;
 };
 const mini = (u, i, s) =>
-  `<div class="bu" id="${s}${i}" data-i="${i}"><div class="card" data-r="${u.b.rarity}" style="--el:${EC[u.b.els[0]]}"><span class="rb">${u.b.rarity}</span><div class="in"><div class="art"><img class="${u.url.startsWith("data:image/svg") ? "spirit" : ""}" src="${u.url}" alt=""></div><div class="info"><div class="nm">${nm(u)}</div><div class="hp"><b></b></div></div></div></div><span class="stt"></span></div>`;
-function draw() {
-  [...B.P, ...B.E].forEach((u) => {
-    const e = elOf(u);
-    e.querySelector(".hp b").style.width = (u.hp / u.mhp) * 100 + "%";
-    e.classList.toggle("dead", u.hp <= 0);
-    e.querySelector(".stt").innerHTML = Object.keys(u.st)
-      .map((k) => `<i>${SN[k]}</i>`)
-      .join("");
-  });
-  $("#gb").style.width = B.g + "%";
-  $("#en").innerHTML =
-    `<span>味方　<b style="color:#5ac8ff">${"●".repeat(B.en.p)}</b><b style="color:#2c2652">${"●".repeat(8 - B.en.p)}</b></span><span>敵　<b style="color:#ff7aa8">${"●".repeat(B.en.e)}</b><b style="color:#2c2652">${"●".repeat(8 - B.en.e)}</b></span>`;
-  $("#bt").classList.toggle("full", B.g >= 100);
-  $("#bt").classList.toggle("last", B.E.filter((x) => x.hp > 0).length === 1);
-}
+  `<div class="bu" role="button" tabindex="0" id="${s}${i}" data-i="${i}"><div class="card" data-r="${u.b.rarity}" style="--el:${EC[u.b.els[0]]}"><span class="rb">${u.b.rarity}</span><span class="combatEl">${u.b.els.join("·")}</span><div class="in"><div class="art"><img class="${u.url.startsWith("data:image/svg") ? "spirit" : ""}" src="${u.url}" alt=""></div><div class="info"><div class="nm">${nm(u)}</div><div class="numHP"></div><div class="hp"><b></b></div></div></div></div><span class="stt"></span><span class="targetTag"></span></div>`;
+
 async function hit(t, dmg, m, crit, col) {
   const e = elOf(t);
   if (t.b.aw >= 2 && !t.nd && dmg >= t.hp) {
@@ -175,7 +161,10 @@ function heal(t, v) {
 async function strike(u, t, pow, kind, o = {}) {
   const s = sideOf(u),
     a = kind === "m" ? u.mag : u.atk,
-    d = kind === "m" ? t.res * (t.st.resUp ? 1.4 : 1) : t.def * (t.st.defUp ? 1.4 : 1),
+    d =
+      kind === "m"
+        ? t.res * (t.st.resUp ? 1 + (t.resBonus || 40) / 100 : 1)
+        : t.def * (t.st.defUp ? 1.4 : 1),
     m = o.ig ? 1.2 : mult(u.b, t.b),
     lk = allies(s).some((x) => x !== u && x.hp > 0 && x.b.els.some((e) => u.b.els.includes(e))) ? 1.1 : 1,
     crit = Math.random() < 0.06 + u.luk / 1500 + (o.crit || 0);
@@ -187,16 +176,21 @@ async function strike(u, t, pow, kind, o = {}) {
     lk *
     (crit ? 1.5 : 1) *
     (0.92 + Math.random() * 0.16);
-  if (t.st.guard) dmg *= 0.5;
+  if (t.st.guard) dmg *= 1 - (t.block || 50) / 100;
   if (u.b.aw >= 3) dmg *= 1.15;
   dmg = Math.max(1, Math.round(dmg));
   B.g = Math.min(100, B.g + (s === "p" ? 12 + (crit ? 6 : 0) : 7));
   if (s === "e" && B.d === 2) B.eg = Math.min(100, (B.eg || 0) + 14);
   B.el = u.b.els[0];
+  const before = t.hp;
   await hit(t, dmg, m, crit, EC[u.b.els[0]]);
+  if (s === "e") {
+    const el = u.b.els[0];
+    B.pressure[el] = (B.pressure[el] || 0) + before - t.hp;
+  }
 }
 async function skill(u, s, a) {
-  const sk = { ...u.b.skill, pow: Math.round(u.b.skill.pow * (1 + 0.12 * ((u.b.sl || 1) - 1))) },
+  const sk = skillInfo(u.b),
     N = sk.name,
     fo = foes(s).filter((x) => x.hp > 0),
     al = allies(s).filter((x) => x.hp > 0),
@@ -215,13 +209,17 @@ async function skill(u, s, a) {
       st(t, "burn", 3, 0.6);
     }
   } else if (N === "深海障壁") {
-    al.forEach((t) => (t.st.resUp = 3));
+    al.forEach((t) => {
+      t.st.resUp = 3;
+      t.resBonus = sk.res;
+    });
     lg("味方全体のRESが上がった");
     snd(500, 0.3, "sine", 0.06, 1.5);
     await sleep(600);
   } else if (N === "閃光斬") await strike(u, T, sk.pow, "p", { crit: 0.25 });
   else if (N === "完全防御") {
     u.st.guard = 3;
+    u.block = sk.block;
     u.st.defUp = 3;
     lg(`${nm(u)}は鉄壁の構え`);
     snd(260, 0.3, "triangle");
@@ -237,7 +235,7 @@ async function skill(u, s, a) {
     }
   } else if (N === "翠命再生") {
     const t = [...al].sort((x, y) => x.hp / x.mhp - y.hp / y.mhp)[0];
-    heal(t, Math.round(t.mhp * 0.35));
+    heal(t, Math.round((t.mhp * sk.heal) / 100));
     t.st.regen = 3;
     await sleep(600);
   } else if (N === "紫電連鎖") {
@@ -275,41 +273,7 @@ function ai(u, s = "e") {
   if (u.hp / u.mhp < 0.3 && Math.random() < 0.3) return { t: "def" };
   return { t: "atk", tg: t };
 }
-function pick(u) {
-  return new Promise((res) => {
-    const sk = u.b.skill,
-      pan = $("#pan"),
-      single = ["閃光斬", "虹彩共鳴", "紫電連鎖"].includes(sk.name);
-    elOf(u).classList.add("act");
-    B.pk = res;
-    B.pu = u;
-    pan.innerHTML = `<div class="who">${nm(u)}の行動</div><div class="acts"><button data-a="atk">通常攻撃</button><button data-a="sk" ${B.en.p < scost(u.b) ? "disabled" : ""}>${sk.name}　EN${scost(u.b)}</button><button data-a="def">防御</button><button data-a="ult" ${B.g < 100 ? "disabled" : ""}>必殺技</button></div>`;
-    pan.onclick = (e) => {
-      const b = e.target.closest("button");
-      if (!b || b.disabled) return;
-      const a = b.dataset.a,
-        done = (tg) => {
-          B.pk = null;
-          pan.innerHTML = "";
-          pan.onclick = null;
-          $$(".bu").forEach((x) => x.classList.remove("tg", "act"));
-          B.tgfn = null;
-          res({ t: a, tg });
-        };
-      if (a === "atk" || (a === "sk" && single)) {
-        pan.innerHTML = `<div class="who">対象の敵をタップ</div>`;
-        $$("#erow .bu").forEach((x, i) => {
-          if (B.E[i].hp > 0) {
-            x.classList.add("tg");
-            const m = mult(u.b, B.E[i].b);
-            x.dataset.m = m > 1 ? "有利" : m < 1 ? "不利" : "";
-          }
-        });
-        B.tgfn = (i) => done(B.E[i]);
-      } else done(null);
-    };
-  });
-}
+
 async function act(u, s) {
   if (u.st.burn) {
     await hit(u, Math.round(u.mhp * 0.08), 1, 0, "#ff6a3a");
@@ -332,6 +296,7 @@ async function act(u, s) {
   if (a.t === "def") {
     B.en[s] = Math.min(8, B.en[s] + 1);
     u.st.guard = 2;
+    u.block = 50;
     lg(`${nm(u)}は身を守っている`);
     snd(300, 0.15, "triangle");
     await sleep(600);
@@ -358,9 +323,9 @@ function end(w) {
     ups = [];
   B.P.forEach((u) => {
     if (!u.guest) {
-      const o = 1 + Math.floor((u.b.exp || 0) / 100);
-      u.b.exp = (u.b.exp || 0) + gain;
-      const l = 1 + Math.floor(u.b.exp / 100);
+      const o = lvOf(u.b);
+      u.b.exp = Math.min(9800, (u.b.exp || 0) + gain);
+      const l = lvOf(u.b);
       if (l > o) ups.push(`${nm(u)} が Lv.${l} に上がった`);
       dbPut({ ...u.b, _u: undefined });
     }
@@ -371,7 +336,7 @@ function end(w) {
   meta.sh += shE;
   if (win && Math.random() < 0.6) {
     drop = EQ[(Math.random() * EQ.length) | 0];
-    meta.inv[drop.id] = (meta.inv[drop.id] || 0) + 1;
+    giveGear(meta, drop.id);
   }
   let bonus = "";
   if (win && B.o.st != null && (meta.story || 0) === B.o.st) {
@@ -379,7 +344,7 @@ function end(w) {
     const r = 80 + B.o.st * 40,
       q = EQ[(Math.random() * EQ.length) | 0];
     meta.sh += r;
-    meta.inv[q.id] = (meta.inv[q.id] || 0) + 1;
+    giveGear(meta, q.id);
     bonus = `初クリア報酬 結晶 +${r}／${q.n}${B.o.st === 4 ? "　全章クリア！" : ""}`;
   } else if (win && B.o.cid) {
     meta.ch = meta.ch || {};
@@ -489,10 +454,14 @@ async function ultfx(u) {
   await sleep(900);
 }
 async function intro() {
+  if (reduced()) {
+    lg("バトル開始");
+    return;
+  }
   const us = [...B.E.map((u, i) => [u, "e" + i]), ...B.P.map((u, i) => [u, "p" + i])];
   $$("#bt .bu").forEach((x) => x.classList.add("hid"));
   cap("戦闘開始", "#9a7bff");
-  await sleep(700);
+  await sleep(320);
   for (const [u, id] of us) {
     const e = document.getElementById(id),
       ri = RAR.indexOf(u.b.rarity);
@@ -502,8 +471,8 @@ async function intro() {
     if (ri >= 3) {
       scr("burst", EC[u.b.els[0]]);
       cap(u.b.rarity + " " + u.b.name, EC[u.b.els[0]], "22px");
-      await sleep(750);
-    } else await sleep(260);
+      await sleep(260);
+    } else await sleep(110);
     setTimeout(() => e.classList.remove("sm"), 700);
   }
   lg("バトル開始");
@@ -511,6 +480,7 @@ async function intro() {
 }
 async function loop() {
   for (let r = 1; ; r++) {
+    B.round = r;
     $("#btt").textContent = "ラウンド " + r;
     const order = [...B.P.map((u) => [u, "p"]), ...B.E.map((u) => [u, "e"])]
       .filter((x) => x[0].hp > 0)
@@ -520,7 +490,12 @@ async function loop() {
       if (u.hp <= 0) continue;
       await act(u, s);
       const w = B.E.every((x) => x.hp <= 0) ? "p" : B.P.every((x) => x.hp <= 0) ? "e" : 0;
-      if (w) return end(w);
+      if (w) {
+        if ($("#statusOK")) dismiss();
+        end(w || "e");
+        if (w !== "p") postBattleTip();
+        return;
+      }
       await sleep(300);
     }
   }
@@ -533,7 +508,7 @@ async function startBattle(d, o = {}) {
         r = await analyze(bl);
       return { ...r, opponent: true, blob: bl, nick: "", th: await mkTh(bl) };
     };
-  B = { busy: 1, P: [], E: [], g: 0, d, o, en: { p: 2, e: d === 2 ? 3 : 2 } };
+  B = { busy: 1, pressure: {}, P: [], E: [], g: 0, d, o, en: { p: 2, e: d === 2 ? 3 : 2 } };
   const P = (o.lead ? [o.lead] : party()).map((b) => unit(b, 1, !!o.demo));
   for (let g = 0; P.length < 3 && !o.noGuest; g++) P.push(unit(await mk(777 + g * 31), 1, 1));
   const sd = o.seed ?? Date.now() % 99991,
@@ -545,7 +520,7 @@ async function startBattle(d, o = {}) {
   B.E = E;
   B.g = P.some((u) => (u.b.aw || 0) >= 1) ? 20 : 0;
   $("#bt").innerHTML =
-    `<div class="bw" style="--bc:${bcol(o)};background:radial-gradient(420px 260px at 50% 10%,${bcol(o)}44,transparent),radial-gradient(420px 260px at 50% 92%,${EC[P[0].b.els[0]]}44,transparent)"><div class="bbg">${Array.from({ length: 14 }, (_, i) => `<s style="left:${i * 7 + 3}%;animation-delay:${-i * 0.8}s;animation-duration:${5 + (i % 4)}s"></s>`).join("")}</div><div class="bh"><span id="btt"></span><span class="bb"><button id="auto">オート</button><button id="fast">倍速</button><button id="mute">${MUTE ? "消音" : "音"}</button></span><div class="ord" id="ord"></div></div><div class="row3" id="erow">${E.map((u, i) => mini(u, i, "e")).join("")}</div><div class="mid"><div id="blog"></div><div class="gg"><b id="gb"></b></div><div class="en" id="en"></div></div><div class="row3" id="prow">${P.map((u, i) => mini(u, i, "p")).join("")}</div><div id="pan"></div></div>`;
+    `<div class="bw" style="--bc:${bcol(o)};background:radial-gradient(420px 260px at 50% 10%,${bcol(o)}44,transparent),radial-gradient(420px 260px at 50% 92%,${EC[P[0].b.els[0]]}44,transparent)"><div class="bbg">${Array.from({ length: 14 }, (_, i) => `<s style="left:${i * 7 + 3}%;animation-delay:${-i * 0.8}s;animation-duration:${5 + (i % 4)}s"></s>`).join("")}</div><div class="bh"><span id="btt"></span><span class="bb"><button id="auto">オート</button><button id="fast">倍速</button><button id="mute">${MUTE ? "消音" : "音"}</button></span><div class="ord" id="ord"></div></div><div class="row3" id="erow">${E.map((u, i) => mini(u, i, "e")).join("")}</div><div class="mid"><div id="omen" hidden></div><div id="blog"></div><div id="glabel"></div><div class="gg"><b id="gb"></b></div><div class="en" id="en"></div></div><div class="row3" id="prow">${P.map((u, i) => mini(u, i, "p")).join("")}</div><div id="pan"></div></div>`;
   $("#bt").classList.add("on");
   $("#auto").classList.toggle("on", !!AUTO);
   $("#fast").classList.toggle("on", !!FAST);
@@ -559,7 +534,10 @@ $(".dif").onclick = (e) => {
 };
 $("#bt").addEventListener("click", (e) => {
   const x = e.target.closest("#erow .bu.tg");
-  if (x && B.tgfn) B.tgfn(+x.dataset.i);
+  if (x && B.tgfn) {
+    e.stopImmediatePropagation();
+    B.tgfn(+x.dataset.i);
+  }
 });
 let AUTO = 0,
   FAST = 0,
@@ -580,16 +558,7 @@ $("#bt").addEventListener("click", (e) => {
   }
   AUTO = AUTO ? 0 : 1;
   b.classList.toggle("on", !!AUTO);
-  if (AUTO && B.pk) {
-    const r = B.pk,
-      u = B.pu;
-    B.pk = null;
-    $$(".bu").forEach((x) => x.classList.remove("tg", "act"));
-    $("#pan").onclick = null;
-    $("#pan").innerHTML = "";
-    B.tgfn = null;
-    r(ai(u, "p"));
-  }
+  if (AUTO && B.pk) B.pk(ai(B.pu, "p"));
 });
 let MODE = "cpu",
   FRP = null;
