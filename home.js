@@ -138,7 +138,7 @@ function renderHome(top) {
   $("#demo").disabled = false;
   const h = $("#hero");
   h.innerHTML = `<div class="starwell"></div><span class="badge">${empty ? "おためし" : "最高レア"}</span>
- <div class="stage">${cardHTML(b, urlOf(b))}</div><div class="homeCaption">${empty ? sampleLabels[sampleIndex] + "から誕生" : b.els.join("・") + "の幻獣"}</div>`;
+ <div class="stage">${cardHTML(b, urlOf(b))}</div><div class="homeCaption">${empty ? sampleLabels[sampleIndex] + "から誕生" : forms[b.els[0]]}</div>`;
   h.onclick = () => (empty ? $("#demo").click() : openDetail(b.id));
   if (empty)
     $("#samples").innerHTML = sampleLabels
@@ -197,6 +197,8 @@ function resultScreen(b, { demo = false, duplicate = false, notes = "" } = {}) {
  <p class="note">${demo ? "見本の幻獣とバトルの結果は保存されません。" : duplicate ? "同じ写真なので新たな登録はありません。" : ""}${notes}</p>
  <div id="afterSnap"></div><details><summary>能力とスキル</summary><div class="bars"${body}</details></div>`);
   tilt(box);
+  flipControl(b);
+  if (!duplicate) reveal(b);
   $("#lead").onclick = () => {
     dismiss();
     startBattle(0, { lead: b, demo });

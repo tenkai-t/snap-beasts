@@ -162,70 +162,74 @@ const dlSave = async (filename, data) => {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(u), 4000);
 };
-async function shareParty() {
-  const pm = $("#pmsg"),
-    ps = party();
-  if (!ps.length) {
-    pm.textContent = "共有できる幻獣がまだいません。";
-    return;
-  }
-  const items = [];
-  for (const b of ps) {
-    if (!b.th) b.th = await mkTh(b.blob);
-    items.push({
-      id: b.id,
-      nick: b.nick || "",
-      exp: b.exp || 0,
-      sl: b.sl || 1,
-      aw: b.aw || 0,
-      eq: b.eq || null,
-      eql: b.eql || 1,
-      at: b.at,
-      a: { id: b.id, f: b.f || null, ph: b.ph || null },
-      th: b.th,
-    });
-  }
-  try {
-    await dlSave(
-      "snap-beasts-party.json",
-      JSON.stringify({ app: "chroma-party", v: 1, rv: RV, at: Date.now(), items }),
-    );
-    pm.textContent = `${items.length}体のパーティをファイルに保存しました。フレンドに送ってください。`;
-  } catch (e) {
-    pm.textContent = "保存できませんでした。";
-  }
+function shareParty() {
+  const ps = party();
+  if (!ps.length) return toast("幻獣がまだいません");
+  const items = ps.map((b) => ({
+    a: { id: b.id, f: b.f },
+    exp: b.exp || 0,
+    sl: b.sl || 1,
+    aw: b.aw || 0,
+    eq: b.eq || null,
+    eql: b.eql || 1,
+  }));
+  overlay(`<h2>フレンド対戦</h2><p>共有する内容を確認</p><div class="grid3">${ps.map((b) => cardHTML({ ...b, nick: "", opponent: true })).join("")}</div>
+ <div class="skill"><b>幻獣の姿だけ</b><p>姿と能力を再現するための画像ID、色や形の数値、育成・装備を保存します。</p><p>写真、縮小画像、撮影日時、位置情報、ニックネームは含みません。</p></div><button id="shareOK" class="btn">対戦用ファイルを保存</button><button class="btn g" id="shareNo">キャンセル</button>`);
+  $("#shareNo").onclick = dismiss;
+  $("#shareOK").onclick = async () => {
+    try {
+      await dlSave("snap-beasts-party.json", JSON.stringify({ app: "chroma-party", v: 2, rv: RV, items }));
+      dismiss();
+      $("#pmsg").textContent = "写真を含まない対戦用ファイルを作成しました。";
+    } catch {
+      toast("保存できませんでした");
+    }
+  };
 }
 async function loadPartyFile(file) {
   try {
     const j = JSON.parse(await file.text());
-    if (j.app !== "chroma-party" || !Array.isArray(j.items) || !j.items.length) throw 0;
+    if (j.app !== "chroma-party" || !Array.isArray(j.items) || !j.items.length) throw Error();
     const out = [];
     for (const it of j.items.slice(0, 3)) {
-      if (typeof it.th !== "string" || !it.th.startsWith("data:image/")) continue;
-      const bl = unb64(it.th),
-        r = await restoreAnalysis(it, bl);
+      let r;
+      if (it.a && /^[0-9a-f]{64}$/.test(it.a.id) && okf(it.a.f)) {
+        const id = it.a.id,
+          f = it.a.f;
+        r = {
+          id,
+          f,
+          ...build(
+            f,
+            Uint8Array.from(id.match(/../g), (x) => parseInt(x, 16)),
+          ),
+          rv: RV,
+        };
+      } else if (j.v !== 2 && /^data:image\/(jpeg|png|webp);base64,/.test(it.th || ""))
+        r = await analyze(unb64(it.th));
+      else continue;
+      const val = (k, min, max) => Math.min(max, Math.max(min, Math.floor(+it[k] || min)));
       out.push({
         ...r,
-        blob: bl,
-        at: +it.at || Date.now(),
-        nick: esc(String(it.nick || "").slice(0, 20)),
-        exp: Math.max(0, Math.min(9800, +it.exp || 0)),
-        sl: Math.max(1, Math.min(5, +it.sl || 1)),
-        aw: Math.max(0, Math.min(3, +it.aw || 0)),
+        nick: "",
+        exp: val("exp", 0, 9800),
+        sl: val("sl", 1, 5),
+        aw: val("aw", 0, 3),
         eq: eqOf(it.eq) ? it.eq : null,
-        eql: Math.max(1, Math.min(5, +it.eql || 1)),
-        th: it.th,
+        eql: val("eql", 1, 5),
         guest: 1,
+        opponent: true,
       });
     }
-    if (!out.length) throw 0;
+    if (!out.length) throw Error();
     FRP = out;
     modeView();
     toast(`${out.length}体のパーティを読み込みました`);
-  } catch (e) {
+  } catch {
     toast("パーティファイルを読み込めませんでした");
   }
 }
+
 document.addEventListener("change", (e) => {
   if (e.target && e.target.id === "ff1") {
     const f = e.target.files[0];
@@ -308,6 +312,7 @@ function openDetail(id) {
     `<button class="btn g" id="nickb" style="margin-top:14px">${b.nick ? "名前を変更する" : "名前を付ける"}</button><button class="btn g" id="favb" style="margin-top:10px">${b.fav ? "★ お気に入り（タップで解除）" : "☆ お気に入りに追加"}</button><button class="btn g" id="del" style="margin-top:10px">この幻獣を削除</button><button class="btn g" id="ok" style="margin-top:10px">閉じる</button>`;
   $("#rv").classList.add("on");
   tilt($("#rvw"));
+  flipControl(b);
   $("#rv").scrollTop = y;
   $("#ok").onclick = () => {
     $("#rv").classList.remove("on");

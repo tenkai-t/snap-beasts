@@ -9,10 +9,11 @@
     <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png" />
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="theme-color" content="#0c0a18" />
-    <link rel="stylesheet" href="./style.css?v=1.1.0" />
-    <link rel="stylesheet" href="./ui.css?v=1.1.0" />
+    <link rel="stylesheet" href="./style.css?v=1.2.0" />
+    <link rel="stylesheet" href="./art.css?v=1.2.0" />
+    <link rel="stylesheet" href="./ui.css?v=1.2.0" />
   </head>
-  <body data-release="1.1.0">
+  <body data-release="1.2.0">
     <div id="app">
       <main>
         <section class="scr on" id="s-home">
@@ -44,14 +45,14 @@
           <div id="ttl"></div>
           <button class="btn g" id="achb" style="margin-top: 10px">実績・称号</button>
           <details id="prefs">
-            <summary>設定とデータ管理　<span>v1.1.0</span></summary>
+            <summary>設定とデータ管理　<span>v1.2.0</span></summary>
             <label class="switch"><input id="reduceFx" type="checkbox" /> 光や動きをひかえめにする</label>
             <div id="artPrefs"></div>
             <p class="note">
               登録した画像と育成状況はこの端末のブラウザに保存されます。写真ごと保存しておくと安心です。
             </p>
             <div class="row">
-              <button class="btn g" id="exp">写真ごと保存</button
+              <button class="btn g" id="exp">個人用バックアップ</button
               ><button class="btn g" id="imp">復元する</button>
             </div>
             <button class="btn g" id="shr" style="margin-top: 10px">保存容量を減らす（画像を縮小）</button>
@@ -110,11 +111,9 @@
           <div class="grid3" id="pslot"></div>
           <p class="note" id="pinfo"></p>
           <div class="grid3" id="plist"></div>
-          <button class="btn g" id="sharep" style="margin-top: 12px">
-            パーティを共有する（ファイル保存）
-          </button>
+          <button class="btn g" id="sharep" style="margin-top: 12px">幻獣の姿だけを共有する</button>
           <p class="note" id="pmsg">
-            編成したパーティをファイルで保存してフレンドに送ると、相手がそのパーティと戦えます（ゴースト対戦）。
+            写真を含まないファイルをフレンドに送ると、相手がそのパーティと戦えます（ゴースト対戦）。
           </p>
         </section>
         <section class="scr" id="s-bat">
@@ -157,9 +156,10 @@
     </div>
     <div id="rv"><div class="w" id="rvw"></div></div>
 
-    <script src="./game.js?v=1.1.0"></script>
-    <script src="./battle.js?v=1.1.0"></script>
-    <script src="./vault.js?v=1.1.0"></script>
-    <script src="./home.js?v=1.1.0"></script>
+    <script src="./game.js?v=1.2.0"></script>
+    <script src="./battle.js?v=1.2.0"></script>
+    <script src="./vault.js?v=1.2.0"></script>
+    <script src="./home.js?v=1.2.0"></script>
+    <script src="./portraits.js?v=1.2.0"></script>
   </body>
 </html>

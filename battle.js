@@ -102,7 +102,7 @@ function unit(b, mul, guest) {
     luk: s.LUK,
     cd: 0,
     st: {},
-    url: urlOf(b),
+    url: cardSource(b),
   };
 }
 const sideOf = (u) => (B.P.includes(u) ? "p" : "e"),
@@ -114,7 +114,7 @@ const lg = (t) => {
   $("#blog").textContent = t;
 };
 const mini = (u, i, s) =>
-  `<div class="bu" id="${s}${i}" data-i="${i}"><div class="card" data-r="${u.b.rarity}" style="--el:${EC[u.b.els[0]]}"><span class="rb">${u.b.rarity}</span><div class="in"><div class="art"><img src="${u.url}" alt=""></div><div class="info"><div class="nm">${nm(u)}</div><div class="hp"><b></b></div></div></div></div><span class="stt"></span></div>`;
+  `<div class="bu" id="${s}${i}" data-i="${i}"><div class="card" data-r="${u.b.rarity}" style="--el:${EC[u.b.els[0]]}"><span class="rb">${u.b.rarity}</span><div class="in"><div class="art"><img class="${u.url.startsWith("data:image/svg") ? "spirit" : ""}" src="${u.url}" alt=""></div><div class="info"><div class="nm">${nm(u)}</div><div class="hp"><b></b></div></div></div></div><span class="stt"></span></div>`;
 function draw() {
   [...B.P, ...B.E].forEach((u) => {
     const e = elOf(u);
@@ -531,7 +531,7 @@ async function startBattle(d, o = {}) {
     mk = async (seed) => {
       const bl = await guestBlob(seed),
         r = await analyze(bl);
-      return { ...r, blob: bl, nick: "", th: await mkTh(bl) };
+      return { ...r, opponent: true, blob: bl, nick: "", th: await mkTh(bl) };
     };
   B = { busy: 1, P: [], E: [], g: 0, d, o, en: { p: 2, e: d === 2 ? 3 : 2 } };
   const P = (o.lead ? [o.lead] : party()).map((b) => unit(b, 1, !!o.demo));
