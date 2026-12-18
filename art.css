@@ -5,14 +5,25 @@
     radial-gradient(ellipse at 46% 45%, color-mix(in srgb, var(--el) 74%, #34254c), transparent 65%),
     radial-gradient(ellipse at 55% 58%, #443672, #171731 77%);
 }
-.art img.spirit {
+.painting,
+.painting > svg,
+.painting > img.spirit,
+.summonDisc .wake {
+  display: block;
   position: absolute;
-  object-fit: contain;
   inset: 0;
-  filter: drop-shadow(0 3px 2px #0a092f70);
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
+.painting > img.spirit,
 .card .art img.spirit {
   object-fit: contain;
+  filter: var(--ink-tone) drop-shadow(0 3px 2px #0a092f70);
+}
+.bu .painting {
+  inset: min(12%, 15px) 0 0;
+  height: auto;
 }
 .stage .card .in {
   box-shadow: inset 0 0 0 2px #f9e2a96e;
@@ -64,8 +75,12 @@
   gap: 8px;
   margin: 14px 0;
 }
-.spec {
+.species .spec {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  color: var(--tx);
+  min-width: 0;
   padding: 5px 3px 8px;
   text-align: center;
   border: 1px solid color-mix(in srgb, var(--el) 60%, transparent);
@@ -75,9 +90,11 @@
 .spec img {
   width: 100%;
   display: block;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 3px 2px #0a092f70);
 }
 .spec b {
-  color: var(--el);
+  color: color-mix(in srgb, var(--el) 65%, white);
   font-weight: 700;
   font-size: 14px;
 }
@@ -89,6 +106,50 @@
   color: var(--tx);
   display: block;
   min-height: 44px;
+}
+.artZoom {
+  width: min(94vw, 500px);
+  max-height: 93vh;
+  max-height: 93dvh;
+  margin: auto;
+  border-radius: 22px;
+  border: 1px solid #958660;
+  color: var(--tx);
+  background: linear-gradient(160deg, #2b2448, #14152f);
+  padding: 18px;
+  text-align: center;
+  box-shadow: 0 8px 48px #08051bcc;
+  overscroll-behavior: contain;
+}
+.artZoom::backdrop {
+  background: #05051cde;
+}
+.artZoom .closeX {
+  margin-left: -44px;
+  min-height: 44px;
+}
+.artZoom h2 {
+  font: bold 22px/1.5 "Hiragino Mincho ProN", serif;
+  margin: 5px 0 12px;
+}
+.artZoom .art {
+  position: relative;
+  width: min(100%, 53vh);
+  aspect-ratio: 1;
+  border-radius: 15px;
+  margin: auto;
+  border: 1px solid #fff2cf45;
+}
+.artZoom p {
+  text-align: left;
+  margin: 14px 2px 0;
+  color: #f2edf9;
+}
+.artZoom p:empty {
+  display: none;
+}
+.artZoom .row {
+  margin-top: 16px;
 }
 .closeX {
   float: right;
@@ -270,4 +331,10 @@
   .species {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+.summon.preparing,
+.summon.preparing *,
+.summon.preparing .summonDisc::before,
+.summon.preparing .summonDisc::after {
+  animation-play-state: paused;
 }

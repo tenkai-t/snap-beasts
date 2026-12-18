@@ -70,7 +70,7 @@ function clearGoal() {
 function guide(e, r = "") {
   const label = e + "属性" + (r ? " · " + r : ""),
     hint = fieldGuide[e];
-  overlay(`<div class="guide"><div class="eyebrow">撮り方のヒント</div><h2 style="color:${EC[e]}">${label}</h2><p>${hint}</p>
+  overlay(`<div class="guide"><div class="eyebrow">撮り方のヒント</div><h2 style="color:${EC[e]}">${label}</h2><img class="guideArt" src="${sprite({els:[e]})}" alt="${forms[e]}"><p>${hint}</p>
  <p class="note">副属性は2つ目の属性です。色や形の組み合わせで、別の属性やレア度になることもあります。</p></div>
  <button class="btn" id="goShoot">撮りに行く</button><button class="btn g" id="cancelShoot">戻る</button>`);
   $("#goShoot").onclick = () =>
@@ -133,7 +133,7 @@ function compare(a, back) {
       `<div class="vs"><strong class="${x > y ? "ahead" : ""}">${x}</strong><span>${name}</span><strong class="${y > x ? "ahead" : ""}">${y}</strong></div>`;
     const hue = (b) => (b.f.sat < 0.12 ? "白黒" : colorNames[b.f.dom]);
     $("#diff").innerHTML =
-      `<div class="pair">${[a, c].map((b) => `<div><img class="${photo ? "photo" : ""}" style="--el:${EC[b.els[0]]}" src="${photo ? urlOf(b) : sprite(b)}" alt="${b.name}"><b>${b.nick || b.name}</b><p>${b.rarity} · ${b.els.join(" / ")}</p></div>`).join("")}</div>
+      `<div class="pair">${[a, c].map((b) => `<div><div class="pairArt" style="--el:${EC[b.els[0]]}">${portrait(b, photo)}</div><b>${b.nick || b.name}</b><p>${b.rarity} · ${b.els.join(" / ")}</p></div>`).join("")}</div>
  <div class="vs"><b>${hue(a)}</b><span>主な色</span><b>${hue(c)}</b></div>
  ${[
    ["val", "明るさ"],

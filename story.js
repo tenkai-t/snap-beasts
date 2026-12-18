@@ -101,6 +101,7 @@ async function taleBoss(index) {
       name: c.foe,
       rarity: ["SSR", "UR", "LR"][index],
       opponent: true,
+      guardian: ["gatekeeper", "mirror"][index],
       dragon: index === 2,
       stats: {
         HP: c.power,
@@ -121,7 +122,7 @@ async function openTale(i) {
     done = i < (meta.tale || 0);
   const box =
     overlay(`<div class="eyebrow">色をなくした写真帳 ／ 第${i + 1}話</div>${panorama(i, done ? "" : "mono")}<h2 class="episode">${ch.name}</h2><p>${ch.line}</p>
- <div class="mission"><div id="bossPreview"></div><div><b>${ch.foe} · ${ch.el}</b><p>${ch.hint}</p></div></div>
+ <div class="mission"><button id="bossPreview" disabled aria-label="${ch.foe}を拡大"></button><div><b>${ch.foe} · ${ch.el}</b><p>${ch.hint}</p></div></div>
  ${done ? `<p class="epilogue">${ch.outro}</p>` : ""}<p class="note">${done ? "獲得済み" : "初回報酬"}　${ch.reward}</p>
  <button class="btn" id="beginTale" disabled>手持ちで挑戦する</button>
  <div class="row"><button class="btn g" id="storyCamera">撮りに行く</button><button class="btn g" id="quitTale">戻る</button></div>`);
@@ -131,7 +132,17 @@ async function openTale(i) {
   const goButton = $("#beginTale"),
     boss = await taleBoss(i);
   if (!goButton.isConnected) return;
-  box.querySelector("#bossPreview").innerHTML = `<img alt="" src="${sprite(boss)}">`;
+  const preview = box.querySelector("#bossPreview");
+  preview.innerHTML = `<img alt="" src="${sprite(boss)}">拡大`;
+  preview.disabled = false;
+  const art = [boss];
+  if (boss.dragon) {
+    const water = { ...boss, els: ["水"], f: { ...boss.f, dom: 7, sec: 6 } };
+    // Warm the second image for combat. Both portraits stay viewable after the clear.
+    new Image().src = sprite(water);
+    if (done) art.push(water);
+  }
+  preview.onclick = () => inspectPainting(art, 0);
   goButton.disabled = false;
   goButton.onclick = () => {
     dismiss();

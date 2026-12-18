@@ -316,3 +316,20 @@
     font-size: 10px;
   }
 }
+/* A single story guardian can use the space above the action log. */
+@media (min-height: 740px) {
+  .taleFight #erow .bu:only-child {
+    width: min(59%, 226px);
+    max-width: none;
+  }
+  .taleFight #erow .card {
+    height: clamp(min(22vh, 43vw, 194px),
+      calc(100vh - 567px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),
+      min(65vw, 267px));
+  }
+  .taleFight #erow .art {
+    background:
+      radial-gradient(ellipse at center, color-mix(in srgb, var(--bc) 51%, #302847), transparent 70%),
+      radial-gradient(ellipse at 50% 54%, #423a6b, #14132c 77%);
+  }
+}

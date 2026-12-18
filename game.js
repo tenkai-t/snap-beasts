@@ -327,7 +327,7 @@ function cardHTML(b, url, full) {
       `<s style="left:${(i * 11 + 6) % 96}%;animation-delay:${-(i * 0.47)}s;animation-duration:${3 + (i % 3)}s"></s>`,
   ).join("");
   return `<div class="card${meta.frame && !b.opponent ? " prism" : ""}" data-r="${b.rarity}" style="--el:${EC[b.els[0]]}"><div class="holo"></div><span class="rb">${b.rarity}</span><span class="eb">${b.els.map((e) => `<i>${e}</i>`).join("")}</span>
- <div class="in"><div class="art"><img class="${meta.photos && b.blob && !b.opponent ? "" : "spirit"}" src="${cardSource(b)}" alt="${b.name}"><div class="pt">${pts}</div></div><div class="info"><div class="nm">${b.nick || b.name}</div><div class="mt"><span>Lv.${Math.min(99, 1 + Math.floor((b.exp || 0) / 100))}${"★".repeat(b.aw || 0)}</span><span>${locked(b) ? "◆ " : ""}${b.fav ? "★ " : ""}${b.id.slice(0, 4)}</span></div></div></div></div>`;
+ <div class="in"><div class="art">${portrait(b)}<div class="pt">${pts}</div></div><div class="info"><div class="nm">${b.nick || b.name}</div><div class="mt"><span>Lv.${Math.min(99, 1 + Math.floor((b.exp || 0) / 100))}${"★".repeat(b.aw || 0)}</span><span>${locked(b) ? "◆ " : ""}${b.fav ? "★ " : ""}${b.id.slice(0, 4)}</span></div></div></div></div>`;
 }
 function tilt(el) {
   const c = el.querySelector(".card");

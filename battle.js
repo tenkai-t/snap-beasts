@@ -114,10 +114,9 @@ const lg = (t) => {
   $("#blog").textContent = t;
 };
 const mini = (u, i, s) =>
-  `<div class="bu" role="button" tabindex="0" id="${s}${i}" data-i="${i}"><div class="card${meta.frame && s === "p" ? " prism" : ""}" data-r="${u.b.rarity}" style="--el:${EC[u.b.els[0]]}"><span class="rb">${u.b.rarity}</span><span class="combatEl">${u.b.els.join("·")}</span><div class="in"><div class="art"><img class="${u.url.startsWith("data:image/svg") ? "spirit" : ""}" src="${u.url}" alt=""></div><div class="info"><div class="nm">${nm(u)}</div><div class="numHP"></div><div class="hp"><b></b></div></div></div></div><span class="stt"></span><span class="targetTag"></span></div>`;
+  `<div class="bu" role="button" tabindex="0" id="${s}${i}" data-i="${i}"><div class="card${meta.frame && s === "p" ? " prism" : ""}" data-r="${u.b.rarity}" style="--el:${EC[u.b.els[0]]}"><span class="rb">${u.b.rarity}</span><span class="combatEl">${u.b.els.join("·")}</span><div class="in"><div class="art">${portrait(u.b)}</div><div class="info"><div class="nm">${nm(u)}</div><div class="numHP"></div><div class="hp"><b></b></div></div></div></div><span class="stt"></span><span class="targetTag"></span></div>`;
 
 async function hit(t, dmg, m, crit, col) {
-  const e = elOf(t);
   if (t.b.aw >= 2 && !t.nd && dmg >= t.hp) {
     t.nd = 1;
     dmg = Math.max(0, t.hp - 1);
@@ -125,6 +124,7 @@ async function hit(t, dmg, m, crit, col) {
   const _bh = t.hp;
   t.hp = Math.max(0, t.hp - dmg);
   transformDragon(t);
+  const e = elOf(t);
   if (B && B.o && B.o.boss && B.E.includes(t)) B.dmg = (B.dmg || 0) + (_bh - t.hp);
   const b = document.createElement("i");
   b.className = "fxb";
@@ -502,7 +502,7 @@ async function loop() {
     const order = [...B.P.map((u) => [u, "p"]), ...B.E.map((u) => [u, "e"])]
       .filter((x) => x[0].hp > 0)
       .sort((a, b) => b[0].spd - a[0].spd);
-    $("#ord").innerHTML = order.map(([u, s]) => `<img class="${s}" src="${u.url}" alt="">`).join("");
+    $("#ord").innerHTML = order.map(([u, s]) => `<img class="${s}" style="filter:${showPhoto(u.b) ? "none" : inkFilter(u.b) || "none"}" src="${u.url}" alt="">`).join("");
     for (const [u, s] of order) {
       if (u.hp <= 0) continue;
       await act(u, s);
@@ -538,7 +538,7 @@ async function startBattle(d, o = {}) {
   B.E = E;
   B.g = P.some((u) => (u.b.aw || 0) >= 1) ? 20 : 0;
   $("#bt").innerHTML =
-    `<div class="bw" style="--bc:${bcol(o)};background:radial-gradient(420px 260px at 50% 10%,${bcol(o)}44,transparent),radial-gradient(420px 260px at 50% 92%,${EC[P[0].b.els[0]]}44,transparent)"><div class="bbg">${Array.from({ length: 14 }, (_, i) => `<s style="left:${i * 7 + 3}%;animation-delay:${-i * 0.8}s;animation-duration:${5 + (i % 4)}s"></s>`).join("")}</div><div class="bh"><span id="btt"></span><span class="bb"><button id="auto">オート</button><button id="fast">倍速</button><button id="mute">${MUTE ? "消音" : "音"}</button></span><div class="ord" id="ord"></div></div><div class="row3" id="erow">${E.map((u, i) => mini(u, i, "e")).join("")}</div><div class="mid"><div id="omen" hidden></div><div id="blog"></div><div id="glabel"></div><div class="gg"><b id="gb"></b></div><div class="en" id="en"></div></div><div class="row3" id="prow">${P.map((u, i) => mini(u, i, "p")).join("")}</div><div id="pan"></div></div>`;
+    `<div class="bw${o.tale != null ? " taleFight" : ""}" style="--bc:${bcol(o)};background:radial-gradient(420px 260px at 50% 10%,color-mix(in srgb,var(--bc) 27%,transparent),transparent),radial-gradient(420px 260px at 50% 92%,${EC[P[0].b.els[0]]}44,transparent)"><div class="bbg">${Array.from({ length: 14 }, (_, i) => `<s style="left:${i * 7 + 3}%;animation-delay:${-i * 0.8}s;animation-duration:${5 + (i % 4)}s"></s>`).join("")}</div><div class="bh"><span id="btt"></span><span class="bb"><button id="auto">オート</button><button id="fast">倍速</button><button id="mute">${MUTE ? "消音" : "音"}</button></span><div class="ord" id="ord"></div></div><div class="row3" id="erow">${E.map((u, i) => mini(u, i, "e")).join("")}</div><div class="mid"><div id="omen" hidden></div><div id="blog"></div><div id="glabel"></div><div class="gg"><b id="gb"></b></div><div class="en" id="en"></div></div><div class="row3" id="prow">${P.map((u, i) => mini(u, i, "p")).join("")}</div><div id="pan"></div></div>`;
   $("#bt").classList.add("on");
   $("#auto").classList.toggle("on", !!AUTO);
   $("#fast").classList.toggle("on", !!FAST);
